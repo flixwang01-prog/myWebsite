@@ -279,7 +279,17 @@ function buildSingleWorkSpread(work, indexLabel) {
     const launchLink = document.createElement('a');
     launchLink.className = 'btn-secondary';
     launchLink.href = primaryAction.href;
-    launchLink.textContent = `${primaryAction.label} ↗`;
+    const isInternalWork = primaryAction.href.startsWith('#work=');
+    launchLink.textContent = `${primaryAction.label} ${isInternalWork ? '→' : '↗'}`;
+    if (isInternalWork) {
+      launchLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        openWorkModal(decodeURIComponent(primaryAction.href.slice('#work='.length)));
+      });
+    } else if (primaryAction.external) {
+      launchLink.target = '_blank';
+      launchLink.rel = 'noopener noreferrer';
+    }
     actionsRow.appendChild(launchLink);
   }
 
@@ -571,7 +581,9 @@ function openWorkModal(workId, { updateHash = true } = {}) {
   const work = WORKS.find((w) => w.id === workId);
   if (!work) return;
 
-  state.lastFocusedEl = document.activeElement;
+  if (els.modal.hidden) {
+    state.lastFocusedEl = document.activeElement;
+  }
   state.activeWork = work;
   state.activeSlideIndex = 0;
 
@@ -599,11 +611,20 @@ function openWorkModal(workId, { updateHash = true } = {}) {
     const a = document.createElement('a');
     a.className = action.primary ? 'btn-primary' : 'btn-secondary';
     a.href = action.href;
-    if (action.external) {
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
+    const isInternalWork = action.href.startsWith('#work=');
+    if (isInternalWork) {
+      a.textContent = `${action.label} →`;
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        openWorkModal(decodeURIComponent(action.href.slice('#work='.length)));
+      });
+    } else {
+      if (action.external) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+      a.textContent = `${action.label} ↗`;
     }
-    a.textContent = `${action.label} ↗`;
     els.modalActions.appendChild(a);
   }
 

@@ -22,7 +22,9 @@ myWebsite/
 ├── vendor/
 │   └── three/                  # 本地打包的 Three.js r170 核心与常用控制器
 ├── works/
-│   └── street-corner/          # 作品 01：緑の街角（互动探索模式 + 电影模式）
+│   ├── street-corner/          # 作品 01 & 05：緑の街角（互动探索、电影模式与实录短片）
+│   ├── seaside-konbini/        # 作品 02：しおかぜマート（盛夏黄昏海边便利店 3D 场景）
+│   └── auto-juice-station/     # 作品 03 & 04：自动果汁打包外卖站（渲染图、STL 3D、CAD 与演示视频）
 └── README.md                   # 维护与上传指南
 ```
 
