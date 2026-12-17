@@ -32,10 +32,10 @@ export const CATEGORIES = [
     id: 'video',
     label: '视频影像',
     labelEn: 'VIDEO',
-    description: '动态视觉演示、剪辑短片与光影实验',
-    emptyTitle: '影像作品策展筹备中',
-    emptySubtitle: 'CURATING MOTION & FILMS',
-    emptyNote: '即将收录动态演示、渲染成片与影像短片，支持在页面内直接流畅播放。'
+    description: '独立剪辑短片与动态影像作品',
+    emptyTitle: '独立影像作品策展筹备中',
+    emptySubtitle: 'CURATING STANDALONE FILMS & MOTION',
+    emptyNote: '用于收录独立影像短片、剪辑与视觉实验作品（各建模项目的配套演示视频已整合至对应作品详情页内观看）。'
   }
 ];
 
@@ -45,21 +45,22 @@ export const WORKS = [
     index: '01',
     category: 'web3d',
     categoryLabel: 'HTML 网页建模',
-    formatBadge: 'WEB 3D · THREE.JS',
+    formatBadge: 'WEB 3D · THREE.JS · VIDEO',
     title: '緑の街角',
     subtitle: 'Reclaimed Street Corner Diorama',
     year: '2026',
     cover: './works/street-corner/cover.png',
     summary:
-      '一座被自然重新占领的日式街角微缩三维场景，融合程序化建筑、垂枝榕树、溪流水波与电影级自动运镜。',
+      '一座被自然重新占领的日式街角微缩三维场景，融合程序化建筑、垂枝榕树、溪流水波与电影级运镜实录短片。',
     overview: [
       '完全使用纯原生 JavaScript 与 Three.js (r170) 程序化构建的实时三维微缩街角，不依赖外部模型资产，所有建筑外立面、室内陈设、老榕树气根、破碎路面与涌泉水波均由代码实时生成。',
-      '作品同时提供三种浏览体验：支持鼠标自由旋转缩放的「互动探索模式」、配备镜头调度与 Web Audio 程序化环境声景的「电影模式」，以及预先录制归档的实录短片。'
+      '同一作品页面内集成多种浏览体验：除了多角度剧照、鼠标自由拖拽探索的「互动场景」与实时「电影模式」外，还可直接在上方切换至「演示视频」观看 45 秒全流程实录短片。'
     ],
-    tags: ['Three.js', 'WebGL', 'Procedural 3D', 'Web Audio'],
+    tags: ['Three.js', 'WebGL', 'Procedural 3D', 'Web Audio', 'Showcase Video'],
     specs: [
-      { label: '媒介形式', value: '实时交互网页 3D / 电影运镜' },
+      { label: '媒介形式', value: '实时交互网页 3D / 电影运镜 / 实录短片' },
       { label: '核心技术', value: 'Three.js r170 · GLSL Shader · Web Audio API' },
+      { label: '实录短片', value: '1920 × 1080 · 30fps · 45s（页内直接播放）' },
       { label: '交互方式', value: '拖拽旋转 / 滚轮缩放 / 电影模式 Space 播放' },
       { label: '归档年份', value: '2026' }
     ],
@@ -77,9 +78,9 @@ export const WORKS = [
         primary: false
       },
       {
-        label: '观看实录短片',
-        labelEn: 'SHOWCASE FILM',
-        href: '#work=street-corner-film',
+        label: '播放 45s 实录视频',
+        labelEn: 'VIDEO',
+        stageTab: 'video',
         primary: false
       }
     ],
@@ -96,7 +97,13 @@ export const WORKS = [
         src: './works/street-corner/still-03.jpg',
         caption: '「喫茶みどり」街角入口与午后丁达尔光束'
       }
-    ]
+    ],
+    video: {
+      type: 'local',
+      src: './works/street-corner/showcase.mp4',
+      poster: './works/street-corner/still-02.jpg',
+      tabLabel: '演示视频 · VIDEO'
+    }
   },
 
   {
@@ -143,30 +150,37 @@ export const WORKS = [
     index: '03',
     category: 'solidworks',
     categoryLabel: 'SolidWorks 建模',
-    formatBadge: 'SOLIDWORKS · CAD / STL',
+    formatBadge: 'SOLIDWORKS · CAD / 3D / VIDEO',
     title: '自动果汁打包外卖站',
     subtitle: 'Automated Juice Packaging Station · 第十六届上图杯',
     year: '2026',
     cover: './works/auto-juice-station/cover.jpg',
     summary:
-      '集成自动上杯、螺旋分杯压盖、锥面贴标、双杯托合流供给与自动开袋装箱的桌面级全自动饮品打包装备设计。',
+      '集成自动上杯、螺旋分杯压盖、锥面贴标、双杯托合流供给与自动开袋装箱的桌面级全自动饮品打包装备，含工程图集、42 秒动画演示与实时 3D 检视。',
     overview: [
       '针对茶饮与鲜榨果汁外卖高峰期打包痛点设计的紧凑型桌面自动化工作站（包络尺寸 980 × 640 × 720 mm）。整机采用 3030 铝型材框架与前后分区隔断结构，内部集成了四工位 DF70 分度转盘、三螺旋分盖压盖模组、自适应锥面贴标机构、双通道杯托穿梭推料台，以及负压吸盘开袋撑袋与两轴龙门机械手。',
-      '工程仓库包含完整 SolidWorks 顶层装配体与 9 大子装配体（70 余个零件），详情窗口提供多角度工程图集与 Blender 渲染视图，并可直接切换至「3D 模型预览」在浏览器中 360° 交互检视去壳剖切装配体。'
+      '本作品整合了完整工程展示内容：可在上方标签页自由切换浏览 12 张 SolidWorks / Blender 工程渲染图集、观看 42 秒全流程工程动作动画（含 HUD 标注与原创配乐），或直接进入「3D 模型预览」360° 交互检视去壳剖切装配体。'
     ],
-    tags: ['SolidWorks', 'Mechanical CAD', 'Blender', 'STL 3D'],
+    tags: ['SolidWorks', 'Mechanical CAD', 'Blender Animation', 'STL 3D'],
     specs: [
       { label: '建模平台', value: 'SolidWorks 装配体（9 大子装配体 / 70+ 零件）' },
       { label: '整机尺寸', value: '980 × 640 × 720 mm' },
       { label: '核心机构', value: '4 工位分度转盘 · 螺旋压盖 · 锥面贴标 · 开袋装箱' },
+      { label: '演示视频', value: '1920 × 1080 · 30fps · 42s 工程流程动画' },
       { label: '归档年份', value: '2026' }
     ],
     actions: [
       {
-        label: '观看 42s 工程流程演示片',
-        labelEn: 'WATCH VIDEO',
-        href: '#work=auto-juice-video',
+        label: '播放 42s 工程演示视频',
+        labelEn: 'VIDEO',
+        stageTab: 'video',
         primary: true
+      },
+      {
+        label: '3D 模型交互预览',
+        labelEn: '3D VIEW',
+        stageTab: 'model3d',
+        primary: false
       },
       {
         label: '查看 SolidWorks 源文件',
@@ -226,103 +240,30 @@ export const WORKS = [
         caption: '子装配体 07 — 两轴龙门移载与双杯夹爪模组'
       }
     ],
+    video: {
+      type: 'local',
+      src: './works/auto-juice-station/animation.mp4',
+      poster: './works/auto-juice-station/video-poster.jpg',
+      tabLabel: '演示视频 · VIDEO'
+    },
     model3d: {
       src: './works/auto-juice-station/assembly.stl',
       format: 'stl',
       zUp: false,
       background: '#EAE8E1'
     }
-  },
-
-  {
-    id: 'auto-juice-video',
-    index: '04',
-    category: 'video',
-    categoryLabel: '视频影像',
-    formatBadge: 'MOTION · 1080P VIDEO',
-    title: '自动果汁打包外卖站 · 工程流程演示片',
-    subtitle: '42s Industrial Process Animation',
-    year: '2026',
-    cover: './works/auto-juice-station/video-poster.jpg',
-    summary:
-      '基于 SolidWorks 模型导入 Blender 构建的 42 秒全流程工程动画短片，完整演示单/双杯切换打包动作与信息可视化 HUD。',
-    overview: [
-      '通过 Python 脚本在 Blender 中重建全套 SolidWorks 装配体关节运动、材质灯光与相机运镜，完整呈现从入杯测高、螺旋压盖、锥面贴标、杯托输送、双杯抓取到开袋装箱出料的连续作业节拍。',
-      '成片包含机械透视剖切镜头、关键机构标注 HUD 叠层以及同步定制的 42 秒轻电子背景配乐。'
-    ],
-    tags: ['Blender', 'SolidWorks', 'Motion', 'HUD Design'],
-    specs: [
-      { label: '成片规格', value: '1920 × 1080 · 30fps · 42s' },
-      { label: '制作管线', value: 'SolidWorks STL + Blender Python 动画 + 原创配乐' },
-      { label: '归档年份', value: '2026' }
-    ],
-    actions: [
-      {
-        label: '查看 SolidWorks 装配体与 3D 预览',
-        labelEn: 'VIEW CAD',
-        href: '#work=auto-juice-station',
-        primary: false
-      }
-    ],
-    video: {
-      type: 'local',
-      src: './works/auto-juice-station/animation.mp4',
-      poster: './works/auto-juice-station/video-poster.jpg'
-    }
-  },
-
-  {
-    id: 'street-corner-film',
-    index: '05',
-    category: 'video',
-    categoryLabel: '视频影像',
-    formatBadge: 'REALTIME CAPTURE · VIDEO',
-    title: '緑の街角 · 电影级运镜实录短片',
-    subtitle: 'Reclaimed Street Corner Cinematic Film',
-    year: '2026',
-    cover: './works/street-corner/still-02.jpg',
-    summary:
-      '由「緑の街角」实时 WebGL 场景电影模式直录而成的 45 秒运镜短片，配合程序化合成的微风、水滴与鸟鸣声景。',
-    overview: [
-      '将程序化 Three.js 场景中的多段电影镜头调度（全景俯瞰、街角水塘推近、咖啡店室内穿行、天桥与老榕树仰望）与 Web Audio API 实时生成的环境声景同步录制成片。',
-      '既可直接在当前窗口流畅观看高清实录版本，也可切换至实时交互网页版自由探索细节。'
-    ],
-    tags: ['Three.js Cinema', 'WebGL Capture', 'Web Audio', 'Short Film'],
-    specs: [
-      { label: '成片规格', value: '1920 × 1080 · 30fps · 45s' },
-      { label: '制作方式', value: 'Three.js 实时运镜录制 + Web Audio 程序化声景' },
-      { label: '归档年份', value: '2026' }
-    ],
-    actions: [
-      {
-        label: '查看交互网页建模版',
-        labelEn: 'VIEW WEB 3D',
-        href: '#work=street-corner',
-        primary: false
-      },
-      {
-        label: '启动浏览器电影模式',
-        labelEn: 'LIVE CINEMA',
-        href: './works/street-corner/cinema.html',
-        primary: false
-      }
-    ],
-    video: {
-      type: 'local',
-      src: './works/street-corner/showcase.mp4',
-      poster: './works/street-corner/still-02.jpg'
-    }
   }
 
   /* ============================================================================
    * 新增作品模板参考（取消注释并填入真实路径即可在导航页自动展示）
+   * 若建模作品配有演示视频，直接在同一对象中加入 video 字段即可合并展示！
    * ============================================================================ */
 
   /*
-  // 1) HTML 网页建模模板 (category: 'web3d')
+  // 1) HTML 网页建模模板 (category: 'web3d'，可选附加 video)
   ,{
     id: 'my-web-scene',
-    index: '06',
+    index: '04',
     category: 'web3d',
     categoryLabel: 'HTML 网页建模',
     formatBadge: 'WEB 3D · HTML5',
@@ -351,16 +292,21 @@ export const WORKS = [
     ],
     gallery: [
       { src: './works/my-web-scene/cover.png', caption: '场景总览截图' }
-    ]
+    ],
+    // 可选：配套演示视频（同一作品内切换标签观看）
+    video: {
+      type: 'local',
+      src: './works/my-web-scene/demo.mp4',
+      poster: './works/my-web-scene/cover.png'
+    }
   }
   */
 
   /*
-  // 2) SolidWorks 建模模板 (category: 'solidworks')
-  // 同时支持高清渲染图集 (gallery) 与可交互旋转 3D 模型 (model3d，支持 .stl / .glb / .gltf)
+  // 2) SolidWorks 建模模板 (category: 'solidworks'，可选同时附带 gallery + video + model3d)
   ,{
     id: 'my-cad-assembly',
-    index: '07',
+    index: '05',
     category: 'solidworks',
     categoryLabel: 'SolidWorks 建模',
     formatBadge: 'SOLIDWORKS · CAD / STL',
@@ -371,7 +317,7 @@ export const WORKS = [
     summary: '基于 SolidWorks 设计的参数化行星齿轮减速机构，包含完整零件装配与材质渲染。',
     overview: [
       '使用 SolidWorks 完成全部核心零件建模、公差配合检查与工程装配。',
-      '可在详情窗口中切换浏览高清 KeyShot 渲染图集，或直接在浏览器内 360° 交互旋转查看 3D 几何体。'
+      '可在详情窗口中切换浏览高清 KeyShot 渲染图集、演示视频或直接在浏览器内 360° 交互旋转查看 3D 几何体。'
     ],
     tags: ['SolidWorks', 'KeyShot', 'Mechanical CAD', 'STL'],
     specs: [
@@ -384,6 +330,11 @@ export const WORKS = [
       { src: './works/my-cad-assembly/render-01.png', caption: '等轴测装配渲染图' },
       { src: './works/my-cad-assembly/render-02.png', caption: '爆炸视图与内部结构' }
     ],
+    video: {
+      type: 'local',
+      src: './works/my-cad-assembly/animation.mp4',
+      poster: './works/my-cad-assembly/render-01.png'
+    },
     model3d: {
       src: './works/my-cad-assembly/model.stl', // 支持 .stl / .glb / .gltf
       format: 'stl', // 可选 'stl' | 'glb' | 'gltf'（不填也可自动按扩展名识别）
@@ -393,11 +344,11 @@ export const WORKS = [
   */
 
   /*
-  // 3) 视频影像模板 (category: 'video')
-  // 支持本地视频文件 (type: 'local') 或 B站/YouTube 嵌入链接 (type: 'embed')
+  // 3) 独立视频影像模板 (category: 'video')
+  // 适用于无关联建模工程的独立短片；支持本地文件 (type: 'local') 或 B站/YouTube 嵌入链接 (type: 'embed')
   ,{
     id: 'my-motion-film',
-    index: '08',
+    index: '06',
     category: 'video',
     categoryLabel: '视频影像',
     formatBadge: 'MOTION · 4K VIDEO',
