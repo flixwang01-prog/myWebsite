@@ -867,6 +867,8 @@ img {
 
 .modal-stage-tabs {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 6px;
   padding: 3px;
   background: var(--bg-canvas);

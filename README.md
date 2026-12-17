@@ -22,9 +22,9 @@ myWebsite/
 ├── vendor/
 │   └── three/                  # 本地打包的 Three.js r170 核心与常用控制器
 ├── works/
-│   ├── street-corner/          # 作品 01 & 05：緑の街角（互动探索、电影模式与实录短片）
+│   ├── street-corner/          # 作品 01：緑の街角（互动探索、电影模式与 45s 实录视频）
 │   ├── seaside-konbini/        # 作品 02：しおかぜマート（盛夏黄昏海边便利店 3D 场景）
-│   └── auto-juice-station/     # 作品 03 & 04：自动果汁打包外卖站（渲染图、STL 3D、CAD 与演示视频）
+│   └── auto-juice-station/     # 作品 03：自动果汁打包外卖站（渲染图、42s 演示视频、STL 3D 与 CAD）
 └── README.md                   # 维护与上传指南
 ```
 
@@ -88,9 +88,9 @@ myWebsite/
 
 ### 2. 添加「SolidWorks 建模」作品 (`category: 'solidworks'`)
 
-支持 **高清渲染图集**（`gallery`）和 **交互式 3D 模型**（`model3d`，直接支持 SolidWorks 导出的 `.stl` 文件，也支持 `.glb` / `.gltf`）。当两者同时配置时，详情窗顶部会自动显示「渲染图集 / 3D 模型预览」切换标签。
+支持 **高清渲染图集**（`gallery`）、**配套演示视频**（`video`）和 **交互式 3D 模型**（`model3d`，直接支持 SolidWorks 导出的 `.stl` 文件，也支持 `.glb` / `.gltf`）。配置后，详情窗顶部会自动显示「渲染图集 / 演示视频 / 3D 模型预览」切换标签，在同一作品内完整呈现。
 
-> 提示：在 SolidWorks 中选择 `另存为 -> STL (*.stl)` 时，建议勾选「二进制（Binary）」并将精度设为适中，控制单文件体积在 20 MB 以内以获得最流畅的网页加载速度。
+> 提示：在 SolidWorks 中选择 `另存为 -> STL (*.stl)` 时，建议勾选「二进制（Binary）」并将精度设为适中，控制单文件体积在 20 MB 以内以获得最流畅的网页加载速度；`web3d` 与 `solidworks` 作品均可直接附加 `video` 字段来合并展示对应的演示片。
 
 ```js
 {
@@ -126,9 +126,9 @@ myWebsite/
 }
 ```
 
-### 3. 添加「视频影像」作品 (`category: 'video'`)
+### 3. 添加独立「视频影像」作品 (`category: 'video'`)
 
-支持直接托管在仓库内的 MP4/WebM 视频（适合几十 MB 以内的短片），或直接嵌入 Bilibili / YouTube 播放器（适合大体积高清视频，加载速度最快）：
+适用于**无对应建模工程**的独立视频短片或剪辑作品（如是已有建模作品的配套演示视频，请直接将 `video` 字段写在对应建模作品里即可）。支持直接托管在仓库内的 MP4/WebM 视频（适合几十 MB 以内的短片），或直接嵌入 Bilibili / YouTube 播放器（适合大体积高清视频，加载速度最快）：
 
 ```js
 {

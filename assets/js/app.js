@@ -276,21 +276,32 @@ function buildSingleWorkSpread(work, indexLabel) {
 
   const primaryAction = (work.actions || []).find((a) => a.primary) || (work.actions || [])[0];
   if (primaryAction) {
-    const launchLink = document.createElement('a');
-    launchLink.className = 'btn-secondary';
-    launchLink.href = primaryAction.href;
-    const isInternalWork = primaryAction.href.startsWith('#work=');
-    launchLink.textContent = `${primaryAction.label} ${isInternalWork ? '→' : '↗'}`;
-    if (isInternalWork) {
-      launchLink.addEventListener('click', (e) => {
-        e.preventDefault();
-        openWorkModal(decodeURIComponent(primaryAction.href.slice('#work='.length)));
-      });
-    } else if (primaryAction.external) {
-      launchLink.target = '_blank';
-      launchLink.rel = 'noopener noreferrer';
+    if (primaryAction.stageTab) {
+      const tabBtn = document.createElement('button');
+      tabBtn.type = 'button';
+      tabBtn.className = 'btn-secondary';
+      tabBtn.textContent = primaryAction.label;
+      tabBtn.addEventListener('click', () =>
+        openWorkModal(work.id, { initialStageTab: primaryAction.stageTab })
+      );
+      actionsRow.appendChild(tabBtn);
+    } else {
+      const launchLink = document.createElement('a');
+      launchLink.className = 'btn-secondary';
+      launchLink.href = primaryAction.href;
+      const isInternalWork = primaryAction.href.startsWith('#work=');
+      launchLink.textContent = `${primaryAction.label} ${isInternalWork ? '→' : '↗'}`;
+      if (isInternalWork) {
+        launchLink.addEventListener('click', (e) => {
+          e.preventDefault();
+          openWorkModal(decodeURIComponent(primaryAction.href.slice('#work='.length)));
+        });
+      } else if (primaryAction.external) {
+        launchLink.target = '_blank';
+        launchLink.rel = 'noopener noreferrer';
+      }
+      actionsRow.appendChild(launchLink);
     }
-    actionsRow.appendChild(launchLink);
   }
 
   body.append(topGroup, actionsRow);
@@ -464,21 +475,31 @@ function getSlidesForWork(work) {
 function getAvailableStageTabs(work) {
   const tabs = [];
   const hasSlides = getSlidesForWork(work).length > 0;
-  if (work.video && work.video.src) {
-    tabs.push({ id: 'video', label: '视频播放 · VIDEO' });
+  const galleryTab = {
+    id: 'gallery',
+    label: work.category === 'solidworks' ? '渲染图集 · RENDERS' : '画面预览 · PREVIEW'
+  };
+  const videoTab =
+    work.video && work.video.src
+      ? { id: 'video', label: work.video.tabLabel || '演示视频 · VIDEO' }
+      : null;
+  const modelTab =
+    work.model3d && work.model3d.src
+      ? { id: 'model3d', label: '3D 模型预览 · 3D VIEW' }
+      : null;
+
+  if (work.category === 'video') {
+    if (videoTab) tabs.push(videoTab);
+    if (hasSlides) tabs.push(galleryTab);
+    if (modelTab) tabs.push(modelTab);
+  } else {
+    if (hasSlides) tabs.push(galleryTab);
+    if (videoTab) tabs.push(videoTab);
+    if (modelTab) tabs.push(modelTab);
   }
-  if (work.model3d && work.model3d.src) {
-    tabs.push({ id: 'model3d', label: '3D 模型预览 · 3D VIEW' });
-  }
-  if (hasSlides || tabs.length === 0) {
-    tabs.push({ id: 'gallery', label: work.category === 'solidworks' ? '渲染图集 · RENDERS' : '画面预览 · PREVIEW' });
-  }
-  // For SolidWorks with both gallery and model3d, show Renders first by default (or 3D if no gallery)
-  if (work.category === 'solidworks' && hasSlides && work.model3d && work.model3d.src) {
-    return [
-      { id: 'gallery', label: '渲染图集 · RENDERS' },
-      { id: 'model3d', label: '3D 模型预览 · 3D VIEW' }
-    ];
+
+  if (tabs.length === 0) {
+    tabs.push({ id: 'gallery', label: '画面预览 · PREVIEW' });
   }
   return tabs;
 }
@@ -577,7 +598,7 @@ function renderStageTabs(tabs) {
   }
 }
 
-function openWorkModal(workId, { updateHash = true } = {}) {
+function openWorkModal(workId, { updateHash = true, initialStageTab = null } = {}) {
   const work = WORKS.find((w) => w.id === workId);
   if (!work) return;
 
@@ -588,7 +609,8 @@ function openWorkModal(workId, { updateHash = true } = {}) {
   state.activeSlideIndex = 0;
 
   const tabs = getAvailableStageTabs(work);
-  state.activeStageTab = tabs[0].id;
+  state.activeStageTab =
+    initialStageTab && tabs.some((t) => t.id === initialStageTab) ? initialStageTab : tabs[0].id;
 
   els.modalMeta.innerHTML = '';
   const idxStrong = document.createElement('strong');
@@ -608,6 +630,23 @@ function openWorkModal(workId, { updateHash = true } = {}) {
 
   els.modalActions.innerHTML = '';
   for (const action of work.actions || []) {
+    if (action.stageTab) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = action.primary ? 'btn-primary' : 'btn-secondary';
+      btn.textContent = action.label;
+      btn.addEventListener('click', () => {
+        if (state.activeStageTab !== action.stageTab) {
+          state.activeStageTab = action.stageTab;
+          renderStageTabs(tabs);
+          renderModalStage();
+        }
+        els.modalScrollBody.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      els.modalActions.appendChild(btn);
+      continue;
+    }
+
     const a = document.createElement('a');
     a.className = action.primary ? 'btn-primary' : 'btn-secondary';
     a.href = action.href;
