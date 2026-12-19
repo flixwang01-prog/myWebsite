@@ -5,19 +5,20 @@
 export const SITE_CONFIG = {
   brand: 'FLIX WANG',
   brandSub: 'STUDIO ARCHIVE',
-  pageTitle: 'Flix Wang — 个人作品导航 · Digital Craft & Modeling Archive',
+  pageTitle: 'Flix Wang — Optical Drafting Archive · 个人造物档案馆',
   metaDescription:
-    'Flix Wang 的个人创作导航与数字作品档案馆，收录 HTML 网页 3D 建模、SolidWorks 工程建模与动态影像作品。',
-  heroTitle: '数字建模、机械结构与实时影像',
-  heroSubtitle: 'SELECTED WORKS — WEB 3D · SOLIDWORKS · MOTION',
+    'Flix Wang 个人主页与跨媒介作品档案馆 — 以精密尺度、结构秩序与光影质感归档数字三维建模、机械设计与动态影像实践。',
+  heroEyebrow: 'ARCHIVE · 2026',
+  heroTitle: '以精密尺度，\n构筑立体世界',
+  heroSubtitle: 'SPACE · MECHANISM · LIGHT',
   heroBio:
-    '收录并长期更新个人在网页实时三维场景、SolidWorks 工业与机械建模、以及动态影像领域的探索实践。',
-  aboutTitle: '关于这个档案馆',
+    '一座独立于具体作品的个人造物工作台。\n以结构秩序、空间直觉与光影质感为尺度，\n持续归档跨媒介创作与实验。',
+  aboutTitle: '关于工作台',
   aboutTitleEn: 'ABOUT',
   aboutText:
-    '这里是我用于集中整理与展示跨媒介创作的个人导航页。无论是基于浏览器运行的实时 3D 场景、精确的参数化机械装配体，还是镜头与声音构筑的影像片段，都将以克制、统一的画廊结构在此归档。',
+    '这里是我用于集中整理与展示跨媒介创作的个人主页与长期档案馆。每一件被收录的作品无论源自实时网页三维场景、参数化机械装配体，还是动态影像实验，都会在此以统一的光学图录尺度呈现。',
   disciplines: [
-    'HTML / WebGL 实时三维建模',
+    'Web 3D / WebGL 实时交互建模',
     'SolidWorks 机械与工业结构设计',
     '动态影像、短片与视觉叙事'
   ],

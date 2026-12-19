@@ -12,10 +12,10 @@ export const CATEGORIES = [
   },
   {
     id: 'web3d',
-    label: 'HTML 网页建模',
+    label: 'Web 3D 场景',
     labelEn: 'WEB 3D',
     description: '基于浏览器与 Three.js 的实时交互三维场景',
-    emptyTitle: 'HTML 网页建模作品整理中',
+    emptyTitle: 'Web 3D 场景作品整理中',
     emptySubtitle: 'CURATING REAL-TIME WEB 3D SCENES',
     emptyNote: '即将收录更多可直接于浏览器内实时渲染与交互的网页三维场景。'
   },
@@ -44,14 +44,14 @@ export const WORKS = [
     id: 'street-corner',
     index: '01',
     category: 'web3d',
-    categoryLabel: 'HTML 网页建模',
+    categoryLabel: 'Web 3D 场景',
     formatBadge: 'WEB 3D · THREE.JS · VIDEO',
     title: '緑の街角',
     subtitle: 'Reclaimed Street Corner Diorama',
     year: '2026',
-    cover: './works/street-corner/cover.png',
+    cover: './works/street-corner/cover-plate.jpg',
     summary:
-      '一座被自然重新占领的日式街角微缩三维场景，融合程序化建筑、垂枝榕树、溪流水波与电影级运镜实录短片。',
+      '被自然重新占领的日式街角微缩场景，融合程序化建筑、老榕树、溪流水波与实录短片。',
     overview: [
       '完全使用纯原生 JavaScript 与 Three.js (r170) 程序化构建的实时三维微缩街角，不依赖外部模型资产，所有建筑外立面、室内陈设、老榕树气根、破碎路面与涌泉水波均由代码实时生成。',
       '同一作品页面内集成多种浏览体验：除了多角度剧照、鼠标自由拖拽探索的「互动场景」与实时「电影模式」外，还可直接在上方切换至「演示视频」观看 45 秒全流程实录短片。'
@@ -110,14 +110,14 @@ export const WORKS = [
     id: 'seaside-konbini',
     index: '02',
     category: 'web3d',
-    categoryLabel: 'HTML 网页建模',
+    categoryLabel: 'Web 3D 场景',
     formatBadge: 'WEB 3D · THREE.JS',
     title: 'しおかぜマート',
     subtitle: 'Midsummer Dusk Seaside Konbini Diorama',
     year: '2026',
     cover: './works/seaside-konbini/cover.png',
     summary:
-      '盛夏黄昏的海边便利店微缩三维场景，汇集暖光橱窗室内陈设、轻卡货车、防波堤消波块、灯塔与透明海浪。',
+      '盛夏黄昏的海边便利店微缩场景，呈现暖光橱窗室内、轻卡货车、消波块与透明海浪。',
     overview: [
       '以仲夏暮色为氛围基调的程序化 WebGL 微缩景观：落地玻璃幕墙后是明亮温暖的便利店收银台、热食柜与自助咖啡机；门前停放着亮起微弱示宽灯的日式轻卡，后方则是通向海湾沙滩的木质阶梯与救生圈。',
       '围绕地台四周构筑了混凝土防波堤、四脚消波块（Tetrapods）以及自动旋转光束的海岸小灯塔，并结合自定义半透明树脂感海浪着色器与 UnrealBloomPass 暮光泛光。'
@@ -150,19 +150,20 @@ export const WORKS = [
     index: '03',
     category: 'solidworks',
     categoryLabel: 'SolidWorks 建模',
-    formatBadge: 'SOLIDWORKS · CAD / 3D / VIDEO',
+    formatBadge: 'SOLIDWORKS · 3D · VIDEO',
     title: '自动果汁打包外卖站',
-    subtitle: 'Automated Juice Packaging Station · 第十六届上图杯',
+    subtitle: 'Automated Juice Packaging Station',
     year: '2026',
     cover: './works/auto-juice-station/cover.jpg',
     summary:
-      '集成自动上杯、螺旋分杯压盖、锥面贴标、双杯托合流供给与自动开袋装箱的桌面级全自动饮品打包装备，含工程图集、42 秒动画演示与实时 3D 检视。',
+      '集成上杯、压盖、贴标、杯托合流与开袋装箱流程的桌面级全自动饮品打包装备。',
     overview: [
       '针对茶饮与鲜榨果汁外卖高峰期打包痛点设计的紧凑型桌面自动化工作站（包络尺寸 980 × 640 × 720 mm）。整机采用 3030 铝型材框架与前后分区隔断结构，内部集成了四工位 DF70 分度转盘、三螺旋分盖压盖模组、自适应锥面贴标机构、双通道杯托穿梭推料台，以及负压吸盘开袋撑袋与两轴龙门机械手。',
       '本作品整合了完整工程展示内容：可在上方标签页自由切换浏览 12 张 SolidWorks / Blender 工程渲染图集、观看 42 秒全流程工程动作动画（含 HUD 标注与原创配乐），或直接进入「3D 模型预览」360° 交互检视去壳剖切装配体。'
     ],
     tags: ['SolidWorks', 'Mechanical CAD', 'Blender Animation', 'STL 3D'],
     specs: [
+      { label: '关联项目', value: '第十六届上图杯 · 机械结构设计' },
       { label: '建模平台', value: 'SolidWorks 装配体（9 大子装配体 / 70+ 零件）' },
       { label: '整机尺寸', value: '980 × 640 × 720 mm' },
       { label: '核心机构', value: '4 工位分度转盘 · 螺旋压盖 · 锥面贴标 · 开袋装箱' },
