@@ -1,6 +1,7 @@
 import { SITE_CONFIG } from '../../data/site.js';
 import { CATEGORIES, WORKS } from '../../data/works.js';
 import { createModelViewer } from './modelViewer.js';
+import { initDraftingInstrument, attachSpecimenHoverVideo } from './draftingMotion.js';
 
 const state = {
   activeCategory: 'all',
@@ -15,6 +16,7 @@ const els = {
   brandName: document.getElementById('brand-name'),
   brandSub: document.getElementById('brand-sub'),
   navGithub: document.getElementById('nav-github'),
+  heroEyebrow: document.getElementById('hero-eyebrow'),
   heroTitle: document.getElementById('hero-title'),
   heroSubtitle: document.getElementById('hero-subtitle'),
   heroBio: document.getElementById('hero-bio'),
@@ -117,13 +119,16 @@ function hydrateSiteConfig() {
   }
 
   els.brandName.textContent = SITE_CONFIG.brand || 'FLIX WANG';
-  els.brandSub.textContent = SITE_CONFIG.brandSub || 'STUDIO ARCHIVE';
+  els.brandSub.textContent = SITE_CONFIG.brandSub || 'OPTICAL DRAFTING ARCHIVE';
+  if (els.heroEyebrow) {
+    els.heroEyebrow.textContent = SITE_CONFIG.heroEyebrow || 'INSTRUMENT SHEET · SERIES 2026';
+  }
   els.heroTitle.textContent = SITE_CONFIG.heroTitle || '';
   els.heroSubtitle.textContent = SITE_CONFIG.heroSubtitle || '';
   els.heroBio.textContent = SITE_CONFIG.heroBio || '';
 
   const paddedTotal = String(WORKS.length).padStart(2, '0');
-  els.archiveCount.textContent = `${paddedTotal} 件已收录作品`;
+  els.archiveCount.textContent = `${paddedTotal} 件作品`;
 
   els.aboutTitle.textContent = SITE_CONFIG.aboutTitle || '';
   els.aboutTitleEn.textContent = SITE_CONFIG.aboutTitleEn || 'ABOUT';
@@ -137,7 +142,9 @@ function hydrateSiteConfig() {
   }
 
   els.contactLinks.innerHTML = '';
-  const validLinks = (SITE_CONFIG.links || []).filter((link) => link && link.href && link.href !== '#');
+  const validLinks = (SITE_CONFIG.links || []).filter(
+    (link) => link && link.href && link.href !== '#'
+  );
   const githubLink = validLinks.find((l) => l.label.toLowerCase() === 'github');
   if (githubLink && els.navGithub) {
     els.navGithub.href = githubLink.href;
@@ -170,11 +177,13 @@ function hydrateSiteConfig() {
 
   els.footerColophon.textContent = `© ${SITE_CONFIG.copyrightYear || '2026'} ${
     SITE_CONFIG.brand || 'FLIX WANG'
-  } · ZERO-BUILD STATIC GALLERY`;
+  } · STUDIO ARCHIVE`;
 }
 
 function renderFilterBar() {
-  const categories = getAllCategories();
+  const categories = getAllCategories().filter(
+    (cat) => cat.id === 'all' || getCategoryCount(cat.id) > 0
+  );
   els.filterTabs.innerHTML = '';
 
   for (const cat of categories) {
@@ -204,7 +213,13 @@ function renderFilterBar() {
   }
 
   const currentCat = categories.find((c) => c.id === state.activeCategory) || categories[0];
-  els.filterDescription.textContent = currentCat ? currentCat.description || '' : '';
+  if (state.activeCategory === 'all') {
+    els.filterDescription.hidden = true;
+    els.filterDescription.textContent = '';
+  } else {
+    els.filterDescription.hidden = false;
+    els.filterDescription.textContent = currentCat ? currentCat.description || '' : '';
+  }
 }
 
 function buildSingleWorkSpread(work, indexLabel) {
@@ -213,11 +228,12 @@ function buildSingleWorkSpread(work, indexLabel) {
   article.dataset.workId = work.id;
 
   const media = document.createElement('div');
-  media.className = 'spread-media';
+  media.className = 'specimen-media';
   media.tabIndex = 0;
   media.setAttribute('role', 'button');
   media.setAttribute('aria-label', `查看 ${work.title} 作品详情`);
   media.appendChild(createCoverMediaElement(work));
+  attachSpecimenHoverVideo(media, work);
   media.addEventListener('click', () => openWorkModal(work.id));
   media.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -232,15 +248,15 @@ function buildSingleWorkSpread(work, indexLabel) {
   const topGroup = document.createElement('div');
 
   const metaRow = document.createElement('div');
-  metaRow.className = 'work-meta-row';
+  metaRow.className = 'specimen-meta-row';
   const idxSpan = document.createElement('span');
-  idxSpan.className = 'work-index';
+  idxSpan.className = 'specimen-index';
   idxSpan.textContent = `${work.index || indexLabel} / ${work.formatBadge || work.categoryLabel}`;
   const yearSpan = document.createElement('span');
   yearSpan.textContent = work.year || '';
   metaRow.append(idxSpan, yearSpan);
 
-  const title = document.createElement('h2');
+  const title = document.createElement('h3');
   title.className = 'spread-title';
   title.textContent = work.title;
   title.addEventListener('click', () => openWorkModal(work.id));
@@ -253,16 +269,7 @@ function buildSingleWorkSpread(work, indexLabel) {
   summary.className = 'spread-summary';
   summary.textContent = work.summary || '';
 
-  const tagsList = document.createElement('ul');
-  tagsList.className = 'work-tags-line';
-  for (const tag of work.tags || []) {
-    const li = document.createElement('li');
-    li.className = 'work-tag-chip';
-    li.textContent = tag;
-    tagsList.appendChild(li);
-  }
-
-  topGroup.append(metaRow, title, subtitle, summary, tagsList);
+  topGroup.append(metaRow, title, subtitle, summary);
 
   const actionsRow = document.createElement('div');
   actionsRow.className = 'spread-actions';
@@ -270,7 +277,7 @@ function buildSingleWorkSpread(work, indexLabel) {
   const detailBtn = document.createElement('button');
   detailBtn.type = 'button';
   detailBtn.className = 'btn-primary';
-  detailBtn.textContent = '查看作品详情';
+  detailBtn.textContent = '检视档案';
   detailBtn.addEventListener('click', () => openWorkModal(work.id));
   actionsRow.appendChild(detailBtn);
 
@@ -309,13 +316,13 @@ function buildSingleWorkSpread(work, indexLabel) {
   return article;
 }
 
-function buildWorkCard(work, indexLabel) {
+function buildSpecimenCard(work, indexLabel) {
   const article = document.createElement('article');
-  article.className = 'work-card';
+  article.className = 'specimen-card';
   article.tabIndex = 0;
   article.dataset.workId = work.id;
   article.setAttribute('role', 'button');
-  article.setAttribute('aria-label', `打开 ${work.title} 详情`);
+  article.setAttribute('aria-label', `打开 ${work.title} 档案详情`);
 
   article.addEventListener('click', () => openWorkModal(work.id));
   article.addEventListener('keydown', (e) => {
@@ -325,50 +332,37 @@ function buildWorkCard(work, indexLabel) {
     }
   });
 
-  const media = document.createElement('div');
-  media.className = 'work-card-media';
-  media.appendChild(createCoverMediaElement(work));
-
   const metaRow = document.createElement('div');
-  metaRow.className = 'work-meta-row';
+  metaRow.className = 'specimen-meta-row';
   const idxSpan = document.createElement('span');
-  idxSpan.className = 'work-index';
-  idxSpan.textContent = `${work.index || indexLabel} · ${work.formatBadge || work.categoryLabel}`;
+  idxSpan.className = 'specimen-index';
+  idxSpan.textContent = `${work.index || indexLabel} / ${work.formatBadge || work.categoryLabel}`;
   const yearSpan = document.createElement('span');
   yearSpan.textContent = work.year || '';
   metaRow.append(idxSpan, yearSpan);
 
-  const title = document.createElement('h2');
-  title.className = 'work-card-title';
+  const media = document.createElement('div');
+  media.className = 'specimen-media';
+  media.appendChild(createCoverMediaElement(work));
+  attachSpecimenHoverVideo(media, work);
+
+  const title = document.createElement('h3');
+  title.className = 'specimen-title';
   title.textContent = work.title;
 
   const subtitle = document.createElement('p');
-  subtitle.className = 'work-card-subtitle';
+  subtitle.className = 'specimen-subtitle';
   subtitle.textContent = work.subtitle || '';
 
   const summary = document.createElement('p');
-  summary.className = 'work-card-summary';
+  summary.className = 'specimen-summary';
   summary.textContent = work.summary || '';
 
-  const foot = document.createElement('div');
-  foot.className = 'work-card-foot';
+  const cta = document.createElement('span');
+  cta.className = 'specimen-cta';
+  cta.textContent = '检视档案 →';
 
-  const tagsList = document.createElement('ul');
-  tagsList.className = 'work-tags-line';
-  tagsList.style.marginTop = '0';
-  for (const tag of (work.tags || []).slice(0, 3)) {
-    const li = document.createElement('li');
-    li.className = 'work-tag-chip';
-    li.textContent = tag;
-    tagsList.appendChild(li);
-  }
-
-  const hint = document.createElement('span');
-  hint.className = 'card-inspect-hint';
-  hint.textContent = 'DETAILS →';
-
-  foot.append(tagsList, hint);
-  article.append(media, metaRow, title, subtitle, summary, foot);
+  article.append(metaRow, media, title, subtitle, summary, cta);
   return article;
 }
 
@@ -384,14 +378,13 @@ function renderEmptyState(categoryId) {
   indexP.className = 'empty-index';
   indexP.textContent = `00 · ${cat.emptySubtitle || cat.labelEn || 'CURATING'}`;
 
-  const titleH2 = document.createElement('h2');
-  titleH2.className = 'empty-title';
-  titleH2.textContent = cat.emptyTitle || `${cat.label || '当前分类'} 作品筹备中`;
+  const titleH3 = document.createElement('h3');
+  titleH3.className = 'empty-title';
+  titleH3.textContent = cat.emptyTitle || `${cat.label || '当前分类'} 作品筹备中`;
 
   const noteP = document.createElement('p');
   noteP.className = 'empty-note';
-  noteP.textContent =
-    cat.emptyNote || '作品正在整理与归档中，敬请期待后续更新。';
+  noteP.textContent = cat.emptyNote || '作品正在整理与归档中，敬请期待后续更新。';
 
   const backBtn = document.createElement('button');
   backBtn.type = 'button';
@@ -403,7 +396,7 @@ function renderEmptyState(categoryId) {
     renderGallery();
   });
 
-  inner.append(indexP, titleH2, noteP, backBtn);
+  inner.append(indexP, titleH3, noteP, backBtn);
   els.emptyState.appendChild(inner);
   els.emptyState.hidden = false;
 }
@@ -415,6 +408,11 @@ function renderGallery() {
       : WORKS.filter((w) => w.category === state.activeCategory);
 
   els.galleryGrid.innerHTML = '';
+  els.galleryGrid.classList.remove(
+    'gallery-grid--single',
+    'gallery-grid--two',
+    'gallery-grid--three'
+  );
 
   if (filtered.length === 0) {
     els.galleryGrid.hidden = true;
@@ -428,11 +426,17 @@ function renderGallery() {
   if (filtered.length === 1) {
     els.galleryGrid.classList.add('gallery-grid--single');
     els.galleryGrid.appendChild(buildSingleWorkSpread(filtered[0], '01'));
-  } else {
-    els.galleryGrid.classList.remove('gallery-grid--single');
+  } else if (filtered.length === 2) {
+    els.galleryGrid.classList.add('gallery-grid--two');
     filtered.forEach((work, i) => {
       const idxLabel = String(i + 1).padStart(2, '0');
-      els.galleryGrid.appendChild(buildWorkCard(work, idxLabel));
+      els.galleryGrid.appendChild(buildSpecimenCard(work, idxLabel));
+    });
+  } else {
+    els.galleryGrid.classList.add('gallery-grid--three');
+    filtered.forEach((work, i) => {
+      const idxLabel = String(i + 1).padStart(2, '0');
+      els.galleryGrid.appendChild(buildSpecimenCard(work, idxLabel));
     });
   }
 }
@@ -543,7 +547,6 @@ function renderModalStage() {
     return;
   }
 
-  // Default: Gallery / Cover Preview
   const slides = getSlidesForWork(work);
   if (slides.length === 0) {
     els.modalMediaHost.appendChild(createFallbackPlate(work));
@@ -804,6 +807,7 @@ function syncFromHash() {
 
 function init() {
   hydrateSiteConfig();
+  initDraftingInstrument();
   renderFilterBar();
   renderGallery();
   bindEvents();
