@@ -66,7 +66,7 @@ function createReverbIR(ac, durationSec = 2.6) {
 
 export function createBgmEngine(options = {}) {
   const customSrc = typeof options.src === 'string' ? options.src.trim() : '';
-  const baseVolume = Math.max(0.05, Math.min(1, Number(options.volume) || 0.42));
+  const baseVolume = Math.max(0.05, Math.min(1, Number(options.volume) || 0.85));
 
   let isPlaying = false;
   let isDucked = false;
@@ -137,17 +137,17 @@ export function createBgmEngine(options = {}) {
     masterGain.gain.value = 0.0001;
 
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -16;
-    comp.knee.value = 20;
-    comp.ratio.value = 2.6;
+    comp.threshold.value = -10;
+    comp.knee.value = 16;
+    comp.ratio.value = 2.8;
     comp.attack.value = 0.01;
-    comp.release.value = 0.25;
+    comp.release.value = 0.22;
 
     dryBus = ctx.createGain();
-    dryBus.gain.value = 0.72;
+    dryBus.gain.value = 0.95;
 
     wetBus = ctx.createGain();
-    wetBus.gain.value = 0.48;
+    wetBus.gain.value = 0.62;
 
     reverbNode = ctx.createConvolver();
     reverbNode.buffer = createReverbIR(ctx, 2.6);
@@ -178,13 +178,13 @@ export function createBgmEngine(options = {}) {
 
     const lpf = ctx.createBiquadFilter();
     lpf.type = 'lowpass';
-    lpf.frequency.setValueAtTime(1600, time);
-    lpf.frequency.exponentialRampToValueAtTime(480, time + Math.min(dur, 2.8));
+    lpf.frequency.setValueAtTime(2200, time);
+    lpf.frequency.exponentialRampToValueAtTime(650, time + Math.min(dur, 2.8));
 
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, time);
-    env.gain.linearRampToValueAtTime(vel * 0.22, time + 0.035);
-    env.gain.exponentialRampToValueAtTime(vel * 0.09, time + Math.min(dur * 0.65, 1.8));
+    env.gain.linearRampToValueAtTime(vel * 0.44, time + 0.035);
+    env.gain.exponentialRampToValueAtTime(vel * 0.2, time + Math.min(dur * 0.65, 1.8));
     env.gain.exponentialRampToValueAtTime(0.0001, time + dur + 0.25);
 
     const osc1 = ctx.createOscillator();
@@ -197,13 +197,13 @@ export function createBgmEngine(options = {}) {
     osc2.detune.setValueAtTime(3.5, time);
 
     const g2 = ctx.createGain();
-    g2.gain.value = 0.14;
+    g2.gain.value = 0.16;
 
     osc1.connect(lpf);
     osc2.connect(g2);
     g2.connect(lpf);
     lpf.connect(env);
-    routeVoice(env, 0.78, 0.52);
+    routeVoice(env, 0.82, 0.54);
 
     osc1.start(time);
     osc2.start(time);
@@ -217,12 +217,12 @@ export function createBgmEngine(options = {}) {
 
     const lpf = ctx.createBiquadFilter();
     lpf.type = 'lowpass';
-    lpf.frequency.setValueAtTime(240, time);
+    lpf.frequency.setValueAtTime(320, time);
 
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, time);
-    env.gain.linearRampToValueAtTime(0.18, time + 0.08);
-    env.gain.exponentialRampToValueAtTime(0.1, time + dur * 0.7);
+    env.gain.linearRampToValueAtTime(0.36, time + 0.08);
+    env.gain.exponentialRampToValueAtTime(0.22, time + dur * 0.7);
     env.gain.exponentialRampToValueAtTime(0.0001, time + dur + 0.2);
 
     const osc = ctx.createOscillator();
@@ -234,13 +234,13 @@ export function createBgmEngine(options = {}) {
     sub.frequency.setValueAtTime(freq, time);
 
     const subGain = ctx.createGain();
-    subGain.gain.value = 0.65;
+    subGain.gain.value = 0.68;
 
     osc.connect(lpf);
     sub.connect(subGain);
     subGain.connect(lpf);
     lpf.connect(env);
-    routeVoice(env, 0.92, 0.15);
+    routeVoice(env, 0.94, 0.16);
 
     osc.start(time);
     sub.start(time);
@@ -254,12 +254,12 @@ export function createBgmEngine(options = {}) {
 
     const lpf = ctx.createBiquadFilter();
     lpf.type = 'lowpass';
-    lpf.frequency.setValueAtTime(3200, time);
-    lpf.frequency.exponentialRampToValueAtTime(900, time + dur);
+    lpf.frequency.setValueAtTime(3400, time);
+    lpf.frequency.exponentialRampToValueAtTime(1000, time + dur);
 
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, time);
-    env.gain.linearRampToValueAtTime(vel * 0.18, time + 0.012);
+    env.gain.linearRampToValueAtTime(vel * 0.38, time + 0.012);
     env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
 
     const osc = ctx.createOscillator();

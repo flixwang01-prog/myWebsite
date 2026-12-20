@@ -51,7 +51,7 @@ export const SITE_CONFIG = {
     // 如需替换为自定义音乐，将音频文件放入 assets/audio/ 并填写路径，例如 './assets/audio/bgm.mp3'
     src: '',
     title: 'FW-01 AMBIENT',
-    volume: 0.42
+    volume: 0.85
   },
   copyrightYear: '2026'
 };
