@@ -166,7 +166,7 @@ export const WORKS = [
       { label: '关联项目', value: '第十六届上图杯 · 机械结构设计' },
       { label: '建模平台', value: 'SolidWorks 装配体（9 大子装配体 / 70+ 零件）' },
       { label: '整机尺寸', value: '980 × 640 × 720 mm' },
-      { label: '核心机构', value: '4 工位分度转盘 · 螺旋压盖 · 锥面贴标 · 开袋装箱' },
+      { label: '核心机构', value: '4 工位转盘 · 螺旋压盖 · 贴标 · 开袋装箱' },
       { label: '演示视频', value: '1920 × 1080 · 30fps · 42s 工程流程动画' },
       { label: '归档年份', value: '2026' }
     ],
@@ -251,7 +251,8 @@ export const WORKS = [
       src: './works/auto-juice-station/assembly.stl',
       format: 'stl',
       zUp: false,
-      background: '#EAE8E1'
+      background: '#17191e',
+      color: '#d4d7dc'
     }
   }
 

@@ -1,22 +1,19 @@
 /**
  * 个人站点基础信息与外链配置
- * 仅需修改此处文字和链接，即可更新整个导航页的署名、简介与联系方式。
+ * 仅需修改此处文字和链接，即可更新整个控制台的署名、简介与联系方式。
  */
 export const SITE_CONFIG = {
   brand: 'FLIX WANG',
-  brandSub: 'STUDIO ARCHIVE',
-  pageTitle: 'Flix Wang — Optical Drafting Archive · 个人造物档案馆',
+  brandSub: 'UNIT FW-01',
+  pageTitle: 'Flix Wang — UNIT FW-01 · 个人造物控制台',
   metaDescription:
-    'Flix Wang 个人主页与跨媒介作品档案馆 — 以精密尺度、结构秩序与光影质感归档数字三维建模、机械设计与动态影像实践。',
-  heroEyebrow: 'ARCHIVE · 2026',
-  heroTitle: '以精密尺度，\n构筑立体世界',
-  heroSubtitle: 'SPACE · MECHANISM · LIGHT',
-  heroBio:
-    '一座独立于具体作品的个人造物工作台。\n以结构秩序、空间直觉与光影质感为尺度，\n持续归档跨媒介创作与实验。',
-  aboutTitle: '关于工作台',
-  aboutTitleEn: 'ABOUT',
+    'Flix Wang 个人主页与跨媒介作品控制台 — 收录 Web 3D 实时场景、SolidWorks 机械装配体与动态演示短片。',
+  heroBio: '用代码和机械结构，搭几个能摸得到的小世界。',
+  heroHint: '拖拽旋转 3D 机构 · 拨动左下仪表盘调节展开与光角',
+  aboutTitle: '关于 UNIT FW-01',
+  aboutTitleEn: 'ABOUT · FW-01',
   aboutText:
-    '这里是我用于集中整理与展示跨媒介创作的个人主页与长期档案馆。每一件被收录的作品无论源自实时网页三维场景、参数化机械装配体，还是动态影像实验，都会在此以统一的光学图录尺度呈现。',
+    '平时喜欢在浏览器里用代码写一些可交互的三维微缩场景，也用 SolidWorks 做过桌面级自动化设备的整机结构与运动仿真。这个主页做成了一台控制台：默认待机是可把玩的 3D 机械光学仪，按下左侧任意通道键即可调出对应作品。',
   disciplines: [
     'Web 3D / WebGL 实时交互建模',
     'SolidWorks 机械与工业结构设计',

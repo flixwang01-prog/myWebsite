@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadSTL } from './stlLoader.js';
+import { createStudioEnvMap } from './heroSculpture.js';
 
 function inferFormat(modelConfig) {
   if (modelConfig.format) {
@@ -11,6 +12,45 @@ function inferFormat(modelConfig) {
   if (cleanPath.endsWith('.glb')) return 'glb';
   if (cleanPath.endsWith('.gltf')) return 'gltf';
   return 'stl';
+}
+
+function isDarkHex(hexStr) {
+  const c = new THREE.Color(hexStr || '#12151a');
+  return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b < 0.42;
+}
+
+function createContactShadowTexture() {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.48);
+  g.addColorStop(0, 'rgba(0, 0, 0, 0.78)');
+  g.addColorStop(0.55, 'rgba(0, 0, 0, 0.34)');
+  g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createStudioFloorTexture() {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, 12, size / 2, size / 2, size * 0.5);
+  g.addColorStop(0, 'rgba(42, 48, 58, 0.45)');
+  g.addColorStop(0.6, 'rgba(24, 28, 34, 0.24)');
+  g.addColorStop(1, 'rgba(18, 21, 26, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
 }
 
 async function importGLTFLoader() {
@@ -28,18 +68,14 @@ async function importGLTFLoader() {
 function disposeObject3D(root) {
   if (!root) return;
   root.traverse((child) => {
-    if (child.geometry) {
-      child.geometry.dispose();
-    }
+    if (child.geometry) child.geometry.dispose();
     if (child.material) {
       const mats = Array.isArray(child.material) ? child.material : [child.material];
       for (const mat of mats) {
         if (!mat) continue;
         for (const key of Object.keys(mat)) {
           const val = mat[key];
-          if (val && typeof val === 'object' && val.isTexture) {
-            val.dispose();
-          }
+          if (val && typeof val === 'object' && val.isTexture) val.dispose();
         }
         mat.dispose();
       }
@@ -48,20 +84,30 @@ function disposeObject3D(root) {
 }
 
 /**
- * 在指定容器内创建工业设计工作室风格的 3D 模型交互预览器。
- * 支持 .stl（完全离线）以及 .glb / .gltf 模型。
+ * 工业摄影棚风格 3D 模型交互预览器（无浮空全息环，配备柔和着陆阴影与机械棱线增强）。
  */
 export function createModelViewer(containerEl, modelConfig) {
   let disposed = false;
   let rafId = 0;
   let wireframeEnabled = false;
   let autoRotateEnabled = false;
+  let needsRender = true;
+  let activeUntil = 0;
+  function requestRender(durationMs = 0) {
+    needsRender = true;
+    if (durationMs > 0) {
+      activeUntil = Math.max(activeUntil, performance.now() + durationMs);
+    }
+  }
   let modelRoot = null;
-  let floorRing = null;
+  let shadowPlane = null;
+  let studioFloor = null;
+  let edgeOverlay = null;
   let initialCamPos = new THREE.Vector3(3.2, 2.3, 3.2);
   let initialTarget = new THREE.Vector3(0, 0, 0);
 
-  const bgHex = modelConfig.background || '#EAE8E1';
+  const bgHex = modelConfig.background || '#1d2027';
+  const darkViewport = isDarkHex(bgHex);
   containerEl.innerHTML = '';
 
   const statusOverlay = document.createElement('div');
@@ -81,18 +127,21 @@ export function createModelViewer(containerEl, modelConfig) {
     alpha: false,
     powerPreference: 'high-performance'
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(width, height, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = darkViewport ? 1.02 : 1.04;
   renderer.domElement.className = 'viewer-canvas';
   containerEl.appendChild(renderer.domElement);
 
+  const envRT = createStudioEnvMap(renderer);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(bgHex);
+  scene.background = new THREE.Color(darkViewport ? '#12151a' : bgHex);
+  scene.environment = envRT.texture;
+  scene.fog = new THREE.Fog(darkViewport ? 0x12151a : 0xeae8e1, 8, 22);
 
-  const camera = new THREE.PerspectiveCamera(38, width / height, 0.05, 500);
+  const camera = new THREE.PerspectiveCamera(36, width / height, 0.05, 500);
   camera.position.copy(initialCamPos);
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -100,52 +149,72 @@ export function createModelViewer(containerEl, modelConfig) {
   controls.dampingFactor = 0.07;
   controls.enablePan = true;
   controls.autoRotate = false;
-  controls.autoRotateSpeed = 1.6;
+  controls.autoRotateSpeed = 1.4;
   controls.target.copy(initialTarget);
+  controls.addEventListener('start', () => requestRender(600));
+  controls.addEventListener('change', () => requestRender(350));
+  controls.addEventListener('end', () => requestRender(900));
 
-  // Studio Three-Point Neutral Lighting
-  const hemiLight = new THREE.HemisphereLight(0xfcfbf8, 0x9b988e, 1.35);
+  // Sculpted high-contrast 3-point studio lighting (warm key / cool slate fill / crisp rim)
+  const hemiLight = new THREE.HemisphereLight(
+    darkViewport ? 0xcad6e8 : 0xfcfbf8,
+    darkViewport ? 0x181b22 : 0x8b887e,
+    darkViewport ? 0.5 : 1.1
+  );
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xfffcf5, 1.85);
-  keyLight.position.set(5, 8, 6);
+  const keyLight = new THREE.DirectionalLight(0xffeed8, darkViewport ? 2.1 : 1.9);
+  keyLight.position.set(6, 9, 4.5);
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xe8eef5, 0.72);
-  fillLight.position.set(-6, 3, -4);
+  const fillLight = new THREE.DirectionalLight(0x6e85a6, darkViewport ? 0.58 : 0.65);
+  fillLight.position.set(-7, 2.5, -2.5);
   scene.add(fillLight);
 
-  const rimLight = new THREE.DirectionalLight(0xffffff, 0.55);
-  rimLight.position.set(0, -4, 5);
+  const rimLight = new THREE.DirectionalLight(0xd9e6fa, darkViewport ? 1.25 : 0.6);
+  rimLight.position.set(-2.5, 5.2, -7.5);
   scene.add(rimLight);
 
-  // Subtle studio reference ring (minimalist architectural datum, non-neon)
-  const ringGeo = new THREE.RingGeometry(1.48, 1.5, 96);
-  ringGeo.rotateX(-Math.PI / 2);
-  const ringMat = new THREE.MeshBasicMaterial({
-    color: 0x161614,
-    transparent: true,
-    opacity: 0.12,
-    side: THREE.DoubleSide
-  });
-  floorRing = new THREE.Mesh(ringGeo, ringMat);
-  floorRing.position.y = -0.002;
-  scene.add(floorRing);
+  // Grounded studio cyclorama floor + soft radial contact shadow (NO hologram rings)
+  const floorTex = createStudioFloorTexture();
+  const floorGeo = new THREE.PlaneGeometry(14, 14);
+  floorGeo.rotateX(-Math.PI / 2);
+  studioFloor = new THREE.Mesh(
+    floorGeo,
+    new THREE.MeshBasicMaterial({
+      map: floorTex,
+      transparent: true,
+      depthWrite: false
+    })
+  );
+  studioFloor.position.y = -0.004;
+  scene.add(studioFloor);
+
+  const shadowTex = createContactShadowTexture();
+  const shadowGeo = new THREE.PlaneGeometry(3.2, 3.2);
+  shadowGeo.rotateX(-Math.PI / 2);
+  shadowPlane = new THREE.Mesh(
+    shadowGeo,
+    new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      depthWrite: false,
+      opacity: darkViewport ? 0.9 : 0.45
+    })
+  );
+  shadowPlane.position.y = -0.001;
+  scene.add(shadowPlane);
 
   function frameObject(obj) {
     const box = new THREE.Box3().setFromObject(obj);
     if (box.isEmpty()) return;
 
     const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
     box.getSize(size);
-    box.getCenter(center);
-
     const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-    const scale = 2.2 / maxDim;
+    const scale = 2.3 / maxDim;
     obj.scale.multiplyScalar(scale);
 
-    // Recompute centered bounding box after scaling so object sits nicely above reference datum
     const scaledBox = new THREE.Box3().setFromObject(obj);
     const scaledCenter = new THREE.Vector3();
     const scaledSize = new THREE.Vector3();
@@ -157,10 +226,10 @@ export function createModelViewer(containerEl, modelConfig) {
     obj.position.y -= scaledBox.min.y;
 
     const radius = Math.max(scaledSize.length() * 0.5, 1.0);
-    const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov * 0.5)) * 0.85;
+    const dist = (radius / Math.sin(THREE.MathUtils.degToRad(camera.fov * 0.5))) * 0.86;
 
-    initialTarget.set(0, scaledSize.y * 0.45, 0);
-    initialCamPos.set(dist * 0.72, scaledSize.y * 0.55 + dist * 0.46, dist * 0.76);
+    initialTarget.set(0, scaledSize.y * 0.44, 0);
+    initialCamPos.set(dist * 0.72, scaledSize.y * 0.52 + dist * 0.44, dist * 0.76);
 
     camera.position.copy(initialCamPos);
     camera.near = Math.max(0.01, dist * 0.01);
@@ -169,12 +238,15 @@ export function createModelViewer(containerEl, modelConfig) {
 
     controls.target.copy(initialTarget);
     controls.minDistance = Math.max(0.4, dist * 0.28);
-    controls.maxDistance = dist * 4.5;
+    controls.maxDistance = dist * 4.2;
     controls.update();
 
-    if (floorRing) {
-      const ringScale = Math.max(scaledSize.x, scaledSize.z) * 0.85;
-      floorRing.scale.setScalar(Math.max(ringScale, 0.85));
+    if (shadowPlane) {
+      shadowPlane.scale.set(
+        Math.max(scaledSize.x * 0.62, 0.65),
+        1,
+        Math.max(scaledSize.z * 0.62, 0.65)
+      );
     }
   }
 
@@ -183,11 +255,10 @@ export function createModelViewer(containerEl, modelConfig) {
     modelRoot.traverse((child) => {
       if (child.isMesh && child.material) {
         const mats = Array.isArray(child.material) ? child.material : [child.material];
-        for (const m of mats) {
-          m.wireframe = enabled;
-        }
+        for (const m of mats) m.wireframe = enabled;
       }
     });
+    if (edgeOverlay) edgeOverlay.visible = !enabled;
   }
 
   function showError(message) {
@@ -208,19 +279,32 @@ export function createModelViewer(containerEl, modelConfig) {
           geometry.dispose();
           return;
         }
-        // SolidWorks/CAD STL 默认常以 Z 为朝上轴；若模型指定 zUp 则旋转到 Y-up
         if (modelConfig.zUp !== false) {
           geometry.rotateX(-Math.PI / 2);
         }
         const material = new THREE.MeshStandardMaterial({
-          color: modelConfig.color ? new THREE.Color(modelConfig.color) : 0xd6d4cd,
-          roughness: 0.42,
-          metalness: 0.18,
+          color: 0xb2b8c2,
+          roughness: 0.36,
+          metalness: 0.44,
+          envMapIntensity: 0.95,
           flatShading: false
         });
         const mesh = new THREE.Mesh(geometry, material);
         modelRoot = new THREE.Group();
         modelRoot.add(mesh);
+
+        // Add subtle CAD crease edges only on lighter meshes so large assemblies stay 60fps
+        const triCount = geometry.attributes.position ? geometry.attributes.position.count / 3 : 0;
+        if (triCount > 0 && triCount <= 25000) {
+          const edgesGeo = new THREE.EdgesGeometry(geometry, 32);
+          const edgesMat = new THREE.LineBasicMaterial({
+            color: 0x0e1014,
+            transparent: true,
+            opacity: 0.24
+          });
+          edgeOverlay = new THREE.LineSegments(edgesGeo, edgesMat);
+          modelRoot.add(edgeOverlay);
+        }
       } else if (fmt === 'glb' || fmt === 'gltf') {
         let GLTFLoader;
         try {
@@ -246,6 +330,7 @@ export function createModelViewer(containerEl, modelConfig) {
 
       scene.add(modelRoot);
       frameObject(modelRoot);
+      requestRender(150);
       statusOverlay.classList.add('hidden');
     } catch (err) {
       console.error('[modelViewer]', err);
@@ -260,19 +345,21 @@ export function createModelViewer(containerEl, modelConfig) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    requestRender(120);
   }
 
   const resizeObserver =
     typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
-  if (resizeObserver) {
-    resizeObserver.observe(containerEl);
-  }
+  if (resizeObserver) resizeObserver.observe(containerEl);
 
-  function animate() {
+  function animate(now = performance.now()) {
     if (disposed) return;
     rafId = requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
+    if (autoRotateEnabled || needsRender || now < activeUntil) {
+      needsRender = false;
+      controls.update();
+      renderer.render(scene, camera);
+    }
   }
 
   initLoad();
@@ -284,17 +371,20 @@ export function createModelViewer(containerEl, modelConfig) {
       camera.position.copy(initialCamPos);
       controls.target.copy(initialTarget);
       controls.update();
+      requestRender(400);
     },
     toggleWireframe() {
       if (disposed) return false;
       wireframeEnabled = !wireframeEnabled;
       applyWireframe(wireframeEnabled);
+      requestRender(120);
       return wireframeEnabled;
     },
     toggleAutoRotate() {
       if (disposed) return false;
       autoRotateEnabled = !autoRotateEnabled;
       controls.autoRotate = autoRotateEnabled;
+      requestRender(200);
       return autoRotateEnabled;
     },
     dispose() {
@@ -304,7 +394,9 @@ export function createModelViewer(containerEl, modelConfig) {
       if (resizeObserver) resizeObserver.disconnect();
       controls.dispose();
       disposeObject3D(modelRoot);
-      disposeObject3D(floorRing);
+      disposeObject3D(shadowPlane);
+      disposeObject3D(studioFloor);
+      envRT.dispose();
       renderer.dispose();
       if (renderer.domElement && renderer.domElement.parentNode === containerEl) {
         containerEl.removeChild(renderer.domElement);
