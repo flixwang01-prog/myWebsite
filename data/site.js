@@ -46,5 +46,12 @@ export const SITE_CONFIG = {
     //   external: true
     // }
   ],
+  bgm: {
+    // 留空时默认使用内置 Web Audio 氛围合成器配乐；
+    // 如需替换为自定义音乐，将音频文件放入 assets/audio/ 并填写路径，例如 './assets/audio/bgm.mp3'
+    src: '',
+    title: 'FW-01 AMBIENT',
+    volume: 0.42
+  },
   copyrightYear: '2026'
 };

@@ -2,6 +2,9 @@ import { SITE_CONFIG } from '../../data/site.js';
 import { CATEGORIES, WORKS } from '../../data/works.js';
 import { createModelViewer } from './modelViewer.js';
 import { createHeroSculpture } from './heroSculpture.js';
+import { createBgmEngine } from './bgmEngine.js';
+
+const BGM_STORAGE_KEY = 'fw01-bgm-enabled';
 
 const state = {
   activeCategory: 'all',
@@ -11,6 +14,7 @@ const state = {
   activeSlideIndex: 0,
   activeViewer: null,
   sculpture: null,
+  bgm: null,
   lastFocusedEl: null,
   orbitNorm: 0.34,
   splitNorm: 0.28,
@@ -26,6 +30,7 @@ const els = {
   brandSub: document.getElementById('brand-sub'),
   brandLink: document.getElementById('brand-link'),
   navGithub: document.getElementById('nav-github'),
+  btnBgm: document.getElementById('btn-bgm'),
   btnAbout: document.getElementById('btn-about'),
   filterTabs: document.getElementById('filter-tabs'),
   channelStack: document.getElementById('channel-stack'),
@@ -603,6 +608,7 @@ function cleanupActiveMedia() {
   const iframeEl = els.modalMediaHost.querySelector('iframe');
   if (iframeEl) iframeEl.src = 'about:blank';
 
+  if (state.bgm) state.bgm.setDucked(false);
   els.modalMediaHost.innerHTML = '';
   els.viewerToolbar.hidden = true;
   els.modalGalleryControls.hidden = true;
@@ -715,6 +721,15 @@ function renderModalStage() {
       video.controls = true;
       video.playsInline = true;
       video.preload = 'metadata';
+      const syncVideoDuck = () => {
+        if (!state.bgm) return;
+        const audible = !video.paused && !video.ended && !video.muted && video.volume > 0;
+        state.bgm.setDucked(audible);
+      };
+      video.addEventListener('play', syncVideoDuck);
+      video.addEventListener('pause', syncVideoDuck);
+      video.addEventListener('ended', syncVideoDuck);
+      video.addEventListener('volumechange', syncVideoDuck);
       els.modalMediaHost.appendChild(video);
     }
     return;
@@ -890,6 +905,59 @@ function syncFromHash() {
   closeWorkModal({ updateHash: false });
 }
 
+function syncBgmButton(playing) {
+  if (!els.btnBgm) return;
+  const isOn = Boolean(playing);
+  els.btnBgm.setAttribute('aria-pressed', String(isOn));
+  els.btnBgm.setAttribute('aria-label', isOn ? '关闭背景音乐 (快捷键 M)' : '开启背景音乐 (快捷键 M)');
+  const trackName = SITE_CONFIG.bgm?.title || 'FW-01 AMBIENT';
+  els.btnBgm.title = isOn ? `正在播放：${trackName} · 点击关闭 (M)` : `背景音乐开关 (快捷键 M)`;
+}
+
+function saveBgmPreference(enabled) {
+  try {
+    localStorage.setItem(BGM_STORAGE_KEY, enabled ? 'on' : 'off');
+  } catch {
+    // ignore storage errors in private mode
+  }
+}
+
+function readBgmPreference() {
+  try {
+    return localStorage.getItem(BGM_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+async function handleToggleBgm() {
+  if (!state.bgm) return;
+  const playing = await state.bgm.toggle();
+  syncBgmButton(playing);
+  saveBgmPreference(playing);
+}
+
+function initBgm() {
+  state.bgm = createBgmEngine(SITE_CONFIG.bgm || {});
+  syncBgmButton(false);
+
+  // If the visitor previously left BGM on, resume smoothly on their first gesture
+  if (readBgmPreference() === 'on') {
+    const resumeOnGesture = async (e) => {
+      window.removeEventListener('pointerdown', resumeOnGesture, true);
+      window.removeEventListener('keydown', resumeOnGesture, true);
+      if (e.target && els.btnBgm && els.btnBgm.contains(e.target)) return;
+      if (e.type === 'keydown' && (e.key === 'm' || e.key === 'M')) return;
+      if (state.bgm && !state.bgm.isPlaying()) {
+        const playing = await state.bgm.play();
+        syncBgmButton(playing);
+      }
+    };
+    window.addEventListener('pointerdown', resumeOnGesture, true);
+    window.addEventListener('keydown', resumeOnGesture, true);
+  }
+}
+
 function bindEvents() {
   els.brandLink.addEventListener('click', (e) => {
     e.preventDefault();
@@ -910,6 +978,10 @@ function bindEvents() {
       openWorkModal(state.activeChannel);
     }
   });
+
+  if (els.btnBgm) {
+    els.btnBgm.addEventListener('click', handleToggleBgm);
+  }
 
   els.btnAbout.addEventListener('click', openAboutModal);
   els.aboutClose.addEventListener('click', closeAboutModal);
@@ -955,6 +1027,14 @@ function bindEvents() {
   });
 
   window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable;
+    if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'm' || e.key === 'M')) {
+      e.preventDefault();
+      handleToggleBgm();
+      return;
+    }
+
     if (!els.modal.hidden) {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -1008,6 +1088,7 @@ function init() {
   buildGaugeTicks(els.ticksOrbit);
   buildGaugeTicks(els.ticksSplit);
   hydrateSiteConfig();
+  initBgm();
   renderFilterBar();
   renderChannels();
   bindEvents();
