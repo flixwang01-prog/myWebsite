@@ -1,36 +1,63 @@
 import { SITE_CONFIG } from '../../data/site.js';
 import { CATEGORIES, WORKS } from '../../data/works.js';
 import { createModelViewer } from './modelViewer.js';
-import { initDraftingInstrument, attachSpecimenHoverVideo } from './draftingMotion.js';
+import { createHeroSculpture } from './heroSculpture.js';
 
 const state = {
   activeCategory: 'all',
+  activeChannel: '00', // '00' = standby 3D optical lens gimbal; otherwise work.id
   activeWork: null,
   activeStageTab: 'gallery',
   activeSlideIndex: 0,
   activeViewer: null,
-  lastFocusedEl: null
+  sculpture: null,
+  lastFocusedEl: null,
+  orbitNorm: 0.34,
+  splitNorm: 0.28,
+  userOverrideOrbit: false,
+  userOverrideSplit: false,
+  overrideTimer: null,
+  hoverVideoEl: null,
+  gaugeAnimId: 0
 };
 
 const els = {
   brandName: document.getElementById('brand-name'),
   brandSub: document.getElementById('brand-sub'),
+  brandLink: document.getElementById('brand-link'),
   navGithub: document.getElementById('nav-github'),
-  heroEyebrow: document.getElementById('hero-eyebrow'),
-  heroTitle: document.getElementById('hero-title'),
-  heroSubtitle: document.getElementById('hero-subtitle'),
-  heroBio: document.getElementById('hero-bio'),
-  archiveCount: document.getElementById('archive-count'),
+  btnAbout: document.getElementById('btn-about'),
   filterTabs: document.getElementById('filter-tabs'),
-  filterDescription: document.getElementById('filter-description'),
-  galleryGrid: document.getElementById('gallery-grid'),
-  emptyState: document.getElementById('empty-state'),
+  channelStack: document.getElementById('channel-stack'),
+  gaugeBay: document.getElementById('gauge-bay'),
+  gaugeBayLabel: document.getElementById('gauge-bay-label'),
+  gaugeOrbit: document.getElementById('gauge-orbit'),
+  gaugeSplit: document.getElementById('gauge-split'),
+  ticksOrbit: document.getElementById('ticks-orbit'),
+  ticksSplit: document.getElementById('ticks-split'),
+  needleOrbit: document.getElementById('needle-orbit'),
+  needleSplit: document.getElementById('needle-split'),
+  valOrbit: document.getElementById('val-orbit'),
+  valSplit: document.getElementById('val-split'),
+  oledBay: document.getElementById('oled-bay'),
+  sculptureHost: document.getElementById('sculpture-host'),
+  heroBio: document.getElementById('hero-bio'),
+  heroHint: document.getElementById('hero-hint'),
+  oledScreenMedia: document.getElementById('oled-screen-media'),
+  owTag: document.getElementById('ow-tag'),
+  owTitle: document.getElementById('ow-title'),
+  owDesc: document.getElementById('ow-desc'),
+  owOpenBtn: document.getElementById('ow-open-btn'),
+  footerChannel: document.getElementById('footer-channel'),
+  footerColophon: document.getElementById('footer-colophon'),
+  aboutModal: document.getElementById('about-modal'),
+  aboutBackdrop: document.getElementById('about-backdrop'),
+  aboutClose: document.getElementById('about-close'),
   aboutTitle: document.getElementById('about-title'),
   aboutTitleEn: document.getElementById('about-title-en'),
   aboutText: document.getElementById('about-text'),
   aboutDisciplines: document.getElementById('about-disciplines'),
   contactLinks: document.getElementById('contact-links'),
-  footerColophon: document.getElementById('footer-colophon'),
   modal: document.getElementById('work-modal'),
   modalBackdrop: document.getElementById('modal-backdrop'),
   modalClose: document.getElementById('modal-close'),
@@ -58,19 +85,18 @@ const els = {
 
 function getAllCategories() {
   const knownIds = new Set(CATEGORIES.map((c) => c.id));
-  const extraCategories = [];
+  const extra = [];
   for (const work of WORKS) {
     if (work.category && !knownIds.has(work.category)) {
       knownIds.add(work.category);
-      extraCategories.push({
+      extra.push({
         id: work.category,
         label: work.categoryLabel || work.category,
-        labelEn: String(work.category).toUpperCase(),
-        description: `已归档的 ${work.categoryLabel || work.category} 作品`
+        labelEn: String(work.category).toUpperCase()
       });
     }
   }
-  return [...CATEGORIES, ...extraCategories];
+  return [...CATEGORIES, ...extra];
 }
 
 function getCategoryCount(categoryId) {
@@ -78,37 +104,189 @@ function getCategoryCount(categoryId) {
   return WORKS.filter((w) => w.category === categoryId).length;
 }
 
-function createFallbackPlate(work) {
-  const plate = document.createElement('div');
-  plate.className = 'cover-fallback';
-
-  const code = document.createElement('span');
-  code.className = 'cover-fallback-code';
-  code.textContent = `${work.index || '00'} · ${work.formatBadge || work.categoryLabel || 'ARCHIVE'}`;
-
-  const title = document.createElement('span');
-  title.className = 'cover-fallback-name';
-  title.textContent = work.title || 'Untitled Work';
-
-  plate.append(code, title);
-  return plate;
+function getVisibleWorks() {
+  return state.activeCategory === 'all'
+    ? WORKS
+    : WORKS.filter((w) => w.category === state.activeCategory);
 }
 
-function createCoverMediaElement(work) {
-  if (!work.cover) {
-    return createFallbackPlate(work);
+function shortRockerLabel(cat) {
+  if (cat.id === 'all') return 'ALL';
+  if (cat.id === 'web3d') return 'WEB 3D';
+  if (cat.id === 'solidworks') return 'CAD';
+  if (cat.id === 'video') return 'VIDEO';
+  return String(cat.labelEn || cat.label).toUpperCase();
+}
+
+/**
+ * 构建哑光博朗风格表盘刻度（24 格精密径向刻度 + 0° 归位止点，移除拥挤小数字与红区）
+ */
+function buildGaugeTicks(groupEl) {
+  if (!groupEl) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  groupEl.innerHTML = '';
+  const total = 24;
+
+  for (let i = 0; i <= total; i++) {
+    const deg = -135 + (i / total) * 270;
+    const rad = ((deg - 90) * Math.PI) / 180;
+    const isMajor = i % 6 === 0;
+    const isMid = i % 3 === 0 && !isMajor;
+    const rOuter = 44.5;
+    const rInner = isMajor ? 36.5 : isMid ? 39 : 41.2;
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', (60 + Math.cos(rad) * rInner).toFixed(2));
+    line.setAttribute('y1', (60 + Math.sin(rad) * rInner).toFixed(2));
+    line.setAttribute('x2', (60 + Math.cos(rad) * rOuter).toFixed(2));
+    line.setAttribute('y2', (60 + Math.sin(rad) * rOuter).toFixed(2));
+    line.setAttribute('stroke', isMajor ? 'rgba(236,232,222,0.88)' : 'rgba(236,232,222,0.28)');
+    line.setAttribute('stroke-width', isMajor ? '1.6' : '1');
+    line.setAttribute('stroke-linecap', 'round');
+    groupEl.appendChild(line);
   }
-  const img = document.createElement('img');
-  img.src = work.cover;
-  img.alt = `${work.title} — ${work.subtitle || work.categoryLabel || '作品封面'}`;
-  img.loading = 'lazy';
-  img.addEventListener('error', () => {
-    const parent = img.parentElement;
-    if (parent) {
-      img.replaceWith(createFallbackPlate(work));
+
+  // Crisp home-stop pin dot at -135° (0 value)
+  const homeRad = ((-135 - 90) * Math.PI) / 180;
+  const dot = document.createElementNS(ns, 'circle');
+  dot.setAttribute('cx', (60 + Math.cos(homeRad) * 31.5).toFixed(2));
+  dot.setAttribute('cy', (60 + Math.sin(homeRad) * 31.5).toFixed(2));
+  dot.setAttribute('r', '1.6');
+  dot.setAttribute('fill', 'rgba(236,232,222,0.5)');
+  groupEl.appendChild(dot);
+}
+
+function applyGaugeDisplay(needleEl, valEl, norm01, text, sliderEl, ariaVal) {
+  const deg = -135 + Math.max(0, Math.min(1, norm01)) * 270;
+  if (needleEl) {
+    needleEl.setAttribute('transform', `rotate(${deg.toFixed(1)} 60 60)`);
+  }
+  if (valEl) valEl.textContent = text;
+  if (sliderEl) sliderEl.setAttribute('aria-valuenow', String(Math.round(ariaVal)));
+}
+
+function setOrbitNeedle(deg360) {
+  const wrapped = ((deg360 % 360) + 360) % 360;
+  const norm = wrapped / 360;
+  state.orbitNorm = norm;
+  applyGaugeDisplay(
+    els.needleOrbit,
+    els.valOrbit,
+    norm,
+    `${String(Math.round(wrapped)).padStart(3, '0')}°`,
+    els.gaugeOrbit,
+    wrapped
+  );
+}
+
+function setSplitNeedle(norm01) {
+  const clamped = Math.max(0, Math.min(1, norm01));
+  state.splitNorm = clamped;
+  const pct = Math.round(clamped * 100);
+  applyGaugeDisplay(
+    els.needleSplit,
+    els.valSplit,
+    clamped,
+    `${String(pct).padStart(3, '0')}%`,
+    els.gaugeSplit,
+    pct
+  );
+}
+
+function parkGaugesHonest() {
+  if (state.gaugeAnimId) cancelAnimationFrame(state.gaugeAnimId);
+  els.gaugeBay.classList.add('is-parked');
+  els.gaugeBayLabel.textContent = 'ANALOG GAUGES · CH 00';
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    applyGaugeDisplay(els.needleOrbit, els.valOrbit, 0, '---°', els.gaugeOrbit, 0);
+    applyGaugeDisplay(els.needleSplit, els.valSplit, 0, '---%', els.gaugeSplit, 0);
+    state.orbitNorm = 0;
+    state.splitNorm = 0;
+    state.gaugeAnimId = 0;
+    return;
+  }
+  const startO = state.orbitNorm;
+  const startS = state.splitNorm;
+  const t0 = performance.now();
+  const dur = 150;
+  function step(now) {
+    const t = Math.min(1, (now - t0) / dur);
+    const e = 1 - Math.pow(1 - t, 3);
+    const o = startO * (1 - e);
+    const s = startS * (1 - e);
+    applyGaugeDisplay(els.needleOrbit, els.valOrbit, o, '---°', els.gaugeOrbit, 0);
+    applyGaugeDisplay(els.needleSplit, els.valSplit, s, '---%', els.gaugeSplit, 0);
+    if (t < 1) {
+      state.gaugeAnimId = requestAnimationFrame(step);
+    } else {
+      state.orbitNorm = 0;
+      state.splitNorm = 0;
+      state.gaugeAnimId = 0;
+    }
+  }
+  state.gaugeAnimId = requestAnimationFrame(step);
+}
+
+function unparkGauges() {
+  if (state.gaugeAnimId) {
+    cancelAnimationFrame(state.gaugeAnimId);
+    state.gaugeAnimId = 0;
+  }
+  els.gaugeBay.classList.remove('is-parked');
+  els.gaugeBayLabel.textContent = 'ANALOG GAUGES · DRAG';
+}
+
+function bindInteractiveGauge(gaugeEl, getNorm, onUserChange, presetSteps) {
+  if (!gaugeEl) return;
+  let dragging = false;
+  let startY = 0;
+  let startNorm = 0;
+  let moved = false;
+
+  gaugeEl.addEventListener('pointerdown', (e) => {
+    if (state.activeChannel !== '00') return;
+    dragging = true;
+    moved = false;
+    startY = e.clientY;
+    startNorm = getNorm();
+    gaugeEl.setPointerCapture(e.pointerId);
+  });
+
+  gaugeEl.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dy = startY - e.clientY;
+    if (Math.abs(dy) > 3) moved = true;
+    const next = Math.max(0, Math.min(1, startNorm + dy / 140));
+    onUserChange(next);
+  });
+
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    try {
+      gaugeEl.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    if (!moved && Array.isArray(presetSteps) && presetSteps.length) {
+      const cur = getNorm();
+      const nextPreset = presetSteps.find((p) => p > cur + 0.04) ?? presetSteps[0];
+      onUserChange(nextPreset);
+    }
+  }
+
+  gaugeEl.addEventListener('pointerup', endDrag);
+  gaugeEl.addEventListener('pointercancel', endDrag);
+
+  gaugeEl.addEventListener('keydown', (e) => {
+    if (state.activeChannel !== '00') return;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      onUserChange(Math.min(1, getNorm() + 0.08));
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      onUserChange(Math.max(0, getNorm() - 0.08));
     }
   });
-  return img;
 }
 
 function hydrateSiteConfig() {
@@ -118,33 +296,32 @@ function hydrateSiteConfig() {
     metaDesc.setAttribute('content', SITE_CONFIG.metaDescription);
   }
 
-  els.brandName.textContent = SITE_CONFIG.brand || 'FLIX WANG';
-  els.brandSub.textContent = SITE_CONFIG.brandSub || 'OPTICAL DRAFTING ARCHIVE';
-  if (els.heroEyebrow) {
-    els.heroEyebrow.textContent = SITE_CONFIG.heroEyebrow || 'INSTRUMENT SHEET · SERIES 2026';
+  if (els.brandName) els.brandName.textContent = SITE_CONFIG.brand || 'FLIX WANG';
+  if (els.brandSub) els.brandSub.textContent = SITE_CONFIG.brandSub || 'UNIT FW-01';
+  if (els.heroBio) {
+    els.heroBio.innerHTML = '用代码和机械结构，<br />搭几个能摸得到的小世界。';
   }
-  els.heroTitle.textContent = SITE_CONFIG.heroTitle || '';
-  els.heroSubtitle.textContent = SITE_CONFIG.heroSubtitle || '';
-  els.heroBio.textContent = SITE_CONFIG.heroBio || '';
+  if (els.heroHint) {
+    els.heroHint.textContent = window.matchMedia('(max-width: 920px)').matches
+      ? '拖拽旋转 3D 机构'
+      : SITE_CONFIG.heroHint || '';
+  }
+  if (els.footerColophon) els.footerColophon.textContent = SITE_CONFIG.copyrightYear || '2026';
 
-  const paddedTotal = String(WORKS.length).padStart(2, '0');
-  els.archiveCount.textContent = `${paddedTotal} 件作品`;
+  if (els.aboutTitle) els.aboutTitle.textContent = SITE_CONFIG.aboutTitle || '';
+  if (els.aboutTitleEn) els.aboutTitleEn.textContent = SITE_CONFIG.aboutTitleEn || 'ABOUT · FW-01';
+  if (els.aboutText) els.aboutText.textContent = SITE_CONFIG.aboutText || '';
 
-  els.aboutTitle.textContent = SITE_CONFIG.aboutTitle || '';
-  els.aboutTitleEn.textContent = SITE_CONFIG.aboutTitleEn || 'ABOUT';
-  els.aboutText.textContent = SITE_CONFIG.aboutText || '';
-
-  els.aboutDisciplines.innerHTML = '';
-  for (const item of SITE_CONFIG.disciplines || []) {
-    const li = document.createElement('li');
-    li.textContent = item;
-    els.aboutDisciplines.appendChild(li);
+  if (els.aboutDisciplines) {
+    els.aboutDisciplines.innerHTML = '';
+    for (const item of SITE_CONFIG.disciplines || []) {
+      const li = document.createElement('li');
+      li.textContent = item;
+      els.aboutDisciplines.appendChild(li);
+    }
   }
 
-  els.contactLinks.innerHTML = '';
-  const validLinks = (SITE_CONFIG.links || []).filter(
-    (link) => link && link.href && link.href !== '#'
-  );
+  const validLinks = (SITE_CONFIG.links || []).filter((l) => l && l.href && l.href !== '#');
   const githubLink = validLinks.find((l) => l.label.toLowerCase() === 'github');
   if (githubLink && els.navGithub) {
     els.navGithub.href = githubLink.href;
@@ -152,32 +329,28 @@ function hydrateSiteConfig() {
     els.navGithub.hidden = true;
   }
 
-  for (const link of validLinks) {
-    const li = document.createElement('li');
-    const a = document.createElement('a');
-    a.className = 'contact-link';
-    a.href = link.href;
-    if (link.external) {
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
+  if (els.contactLinks) {
+    els.contactLinks.innerHTML = '';
+    for (const link of validLinks) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.className = 'contact-link';
+      a.href = link.href;
+      if (link.external) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'contact-link-label';
+      labelSpan.textContent = link.label;
+      const handleSpan = document.createElement('span');
+      handleSpan.className = 'contact-link-handle';
+      handleSpan.textContent = `${link.handle || link.href} ${link.external ? '↗' : ''}`.trim();
+      a.append(labelSpan, handleSpan);
+      li.appendChild(a);
+      els.contactLinks.appendChild(li);
     }
-
-    const labelSpan = document.createElement('span');
-    labelSpan.className = 'contact-link-label';
-    labelSpan.textContent = link.label;
-
-    const handleSpan = document.createElement('span');
-    handleSpan.className = 'contact-link-handle';
-    handleSpan.textContent = `${link.handle || link.href} ${link.external ? '↗' : ''}`.trim();
-
-    a.append(labelSpan, handleSpan);
-    li.appendChild(a);
-    els.contactLinks.appendChild(li);
   }
-
-  els.footerColophon.textContent = `© ${SITE_CONFIG.copyrightYear || '2026'} ${
-    SITE_CONFIG.brand || 'FLIX WANG'
-  } · STUDIO ARCHIVE`;
 }
 
 function renderFilterBar() {
@@ -189,256 +362,231 @@ function renderFilterBar() {
   for (const cat of categories) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `filter-tab${state.activeCategory === cat.id ? ' is-active' : ''}`;
+    btn.className = `rocker${state.activeCategory === cat.id ? ' is-active' : ''}`;
     btn.id = `filter-tab-${cat.id}`;
     btn.setAttribute('role', 'tab');
     btn.setAttribute('aria-selected', String(state.activeCategory === cat.id));
+    btn.textContent = shortRockerLabel(cat);
 
-    const labelSpan = document.createElement('span');
-    labelSpan.textContent = cat.label;
-
-    const countSpan = document.createElement('span');
-    countSpan.className = 'filter-tab-count';
-    countSpan.textContent = `(${getCategoryCount(cat.id)})`;
-
-    btn.append(labelSpan, countSpan);
     btn.addEventListener('click', () => {
       if (state.activeCategory === cat.id) return;
       state.activeCategory = cat.id;
+      const visible = getVisibleWorks();
+      if (state.activeChannel !== '00' && !visible.some((w) => w.id === state.activeChannel)) {
+        selectChannel('00');
+      }
       renderFilterBar();
-      renderGallery();
+      renderChannels();
     });
 
     els.filterTabs.appendChild(btn);
   }
-
-  const currentCat = categories.find((c) => c.id === state.activeCategory) || categories[0];
-  if (state.activeCategory === 'all') {
-    els.filterDescription.hidden = true;
-    els.filterDescription.textContent = '';
-  } else {
-    els.filterDescription.hidden = false;
-    els.filterDescription.textContent = currentCat ? currentCat.description || '' : '';
-  }
 }
 
-function buildSingleWorkSpread(work, indexLabel) {
-  const article = document.createElement('article');
-  article.className = 'spread-card';
-  article.dataset.workId = work.id;
+function createChannelKey({ id, code, name, sub, isActive, onClick }) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `ch-key${isActive ? ' is-active' : ''}`;
+  btn.dataset.channel = id;
+  btn.setAttribute('role', 'tab');
+  btn.setAttribute('aria-selected', String(isActive));
 
-  const media = document.createElement('div');
-  media.className = 'specimen-media';
-  media.tabIndex = 0;
-  media.setAttribute('role', 'button');
-  media.setAttribute('aria-label', `查看 ${work.title} 作品详情`);
-  media.appendChild(createCoverMediaElement(work));
-  attachSpecimenHoverVideo(media, work);
-  media.addEventListener('click', () => openWorkModal(work.id));
-  media.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      openWorkModal(work.id);
-    }
-  });
+  const copy = document.createElement('div');
+  const codeSpan = document.createElement('span');
+  codeSpan.className = 'ch-code';
+  codeSpan.textContent = code;
+  const nameSpan = document.createElement('span');
+  nameSpan.className = 'ch-name';
+  nameSpan.textContent = name;
+  const subSpan = document.createElement('span');
+  subSpan.className = 'ch-sub';
+  subSpan.textContent = sub;
+  copy.append(codeSpan, nameSpan, subSpan);
 
-  const body = document.createElement('div');
-  body.className = 'spread-body';
+  const led = document.createElement('span');
+  led.className = 'ch-led';
+  led.setAttribute('aria-hidden', 'true');
 
-  const topGroup = document.createElement('div');
-
-  const metaRow = document.createElement('div');
-  metaRow.className = 'specimen-meta-row';
-  const idxSpan = document.createElement('span');
-  idxSpan.className = 'specimen-index';
-  idxSpan.textContent = `${work.index || indexLabel} / ${work.formatBadge || work.categoryLabel}`;
-  const yearSpan = document.createElement('span');
-  yearSpan.textContent = work.year || '';
-  metaRow.append(idxSpan, yearSpan);
-
-  const title = document.createElement('h3');
-  title.className = 'spread-title';
-  title.textContent = work.title;
-  title.addEventListener('click', () => openWorkModal(work.id));
-
-  const subtitle = document.createElement('p');
-  subtitle.className = 'spread-subtitle';
-  subtitle.textContent = work.subtitle || work.categoryLabel || '';
-
-  const summary = document.createElement('p');
-  summary.className = 'spread-summary';
-  summary.textContent = work.summary || '';
-
-  topGroup.append(metaRow, title, subtitle, summary);
-
-  const actionsRow = document.createElement('div');
-  actionsRow.className = 'spread-actions';
-
-  const detailBtn = document.createElement('button');
-  detailBtn.type = 'button';
-  detailBtn.className = 'btn-primary';
-  detailBtn.textContent = '检视档案';
-  detailBtn.addEventListener('click', () => openWorkModal(work.id));
-  actionsRow.appendChild(detailBtn);
-
-  const primaryAction = (work.actions || []).find((a) => a.primary) || (work.actions || [])[0];
-  if (primaryAction) {
-    if (primaryAction.stageTab) {
-      const tabBtn = document.createElement('button');
-      tabBtn.type = 'button';
-      tabBtn.className = 'btn-secondary';
-      tabBtn.textContent = primaryAction.label;
-      tabBtn.addEventListener('click', () =>
-        openWorkModal(work.id, { initialStageTab: primaryAction.stageTab })
-      );
-      actionsRow.appendChild(tabBtn);
-    } else {
-      const launchLink = document.createElement('a');
-      launchLink.className = 'btn-secondary';
-      launchLink.href = primaryAction.href;
-      const isInternalWork = primaryAction.href.startsWith('#work=');
-      launchLink.textContent = `${primaryAction.label} ${isInternalWork ? '→' : '↗'}`;
-      if (isInternalWork) {
-        launchLink.addEventListener('click', (e) => {
-          e.preventDefault();
-          openWorkModal(decodeURIComponent(primaryAction.href.slice('#work='.length)));
-        });
-      } else if (primaryAction.external) {
-        launchLink.target = '_blank';
-        launchLink.rel = 'noopener noreferrer';
-      }
-      actionsRow.appendChild(launchLink);
-    }
-  }
-
-  body.append(topGroup, actionsRow);
-  article.append(media, body);
-  return article;
+  btn.append(copy, led);
+  btn.addEventListener('click', onClick);
+  return btn;
 }
 
-function buildSpecimenCard(work, indexLabel) {
-  const article = document.createElement('article');
-  article.className = 'specimen-card';
-  article.tabIndex = 0;
-  article.dataset.workId = work.id;
-  article.setAttribute('role', 'button');
-  article.setAttribute('aria-label', `打开 ${work.title} 档案详情`);
+function renderChannels() {
+  els.channelStack.innerHTML = '';
 
-  article.addEventListener('click', () => openWorkModal(work.id));
-  article.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      openWorkModal(work.id);
-    }
-  });
-
-  const metaRow = document.createElement('div');
-  metaRow.className = 'specimen-meta-row';
-  const idxSpan = document.createElement('span');
-  idxSpan.className = 'specimen-index';
-  idxSpan.textContent = `${work.index || indexLabel} / ${work.formatBadge || work.categoryLabel}`;
-  const yearSpan = document.createElement('span');
-  yearSpan.textContent = work.year || '';
-  metaRow.append(idxSpan, yearSpan);
-
-  const media = document.createElement('div');
-  media.className = 'specimen-media';
-  media.appendChild(createCoverMediaElement(work));
-  attachSpecimenHoverVideo(media, work);
-
-  const title = document.createElement('h3');
-  title.className = 'specimen-title';
-  title.textContent = work.title;
-
-  const subtitle = document.createElement('p');
-  subtitle.className = 'specimen-subtitle';
-  subtitle.textContent = work.subtitle || '';
-
-  const summary = document.createElement('p');
-  summary.className = 'specimen-summary';
-  summary.textContent = work.summary || '';
-
-  const cta = document.createElement('span');
-  cta.className = 'specimen-cta';
-  cta.textContent = '检视档案 →';
-
-  article.append(metaRow, media, title, subtitle, summary, cta);
-  return article;
-}
-
-function renderEmptyState(categoryId) {
-  const categories = getAllCategories();
-  const cat = categories.find((c) => c.id === categoryId) || {};
-
-  els.emptyState.innerHTML = '';
-  const inner = document.createElement('div');
-  inner.className = 'empty-state-inner';
-
-  const indexP = document.createElement('p');
-  indexP.className = 'empty-index';
-  indexP.textContent = `00 · ${cat.emptySubtitle || cat.labelEn || 'CURATING'}`;
-
-  const titleH3 = document.createElement('h3');
-  titleH3.className = 'empty-title';
-  titleH3.textContent = cat.emptyTitle || `${cat.label || '当前分类'} 作品筹备中`;
-
-  const noteP = document.createElement('p');
-  noteP.className = 'empty-note';
-  noteP.textContent = cat.emptyNote || '作品正在整理与归档中，敬请期待后续更新。';
-
-  const backBtn = document.createElement('button');
-  backBtn.type = 'button';
-  backBtn.className = 'btn-secondary';
-  backBtn.textContent = '浏览全部已收录作品';
-  backBtn.addEventListener('click', () => {
-    state.activeCategory = 'all';
-    renderFilterBar();
-    renderGallery();
-  });
-
-  inner.append(indexP, titleH3, noteP, backBtn);
-  els.emptyState.appendChild(inner);
-  els.emptyState.hidden = false;
-}
-
-function renderGallery() {
-  const filtered =
-    state.activeCategory === 'all'
-      ? WORKS
-      : WORKS.filter((w) => w.category === state.activeCategory);
-
-  els.galleryGrid.innerHTML = '';
-  els.galleryGrid.classList.remove(
-    'gallery-grid--single',
-    'gallery-grid--two',
-    'gallery-grid--three'
+  els.channelStack.appendChild(
+    createChannelKey({
+      id: '00',
+      code: 'CH 00',
+      name: '待机 3D',
+      sub: 'OPTICAL GIMBAL',
+      isActive: state.activeChannel === '00',
+      onClick: () => selectChannel('00')
+    })
   );
 
-  if (filtered.length === 0) {
-    els.galleryGrid.hidden = true;
-    renderEmptyState(state.activeCategory);
+  const visibleWorks = getVisibleWorks();
+  visibleWorks.forEach((work) => {
+    // Consistent uppercase hardware metadata matching readout bar
+    const subLabel =
+      work.category === 'solidworks'
+        ? 'SOLIDWORKS · 3D · VIDEO'
+        : work.video
+        ? 'WEB 3D · VIDEO'
+        : 'WEB 3D';
+    els.channelStack.appendChild(
+      createChannelKey({
+        id: work.id,
+        code: `CH ${work.index || '01'}`,
+        name: work.title,
+        sub: subLabel,
+        isActive: state.activeChannel === work.id,
+        onClick: () => selectChannel(work.id)
+      })
+    );
+  });
+}
+
+function attachHoverPreview(hostEl, work) {
+  if (!work || !work.video || work.video.type !== 'local' || !work.video.src) return;
+  if (!window.matchMedia('(hover: hover)').matches) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  let videoEl = null;
+  let badgeEl = null;
+  let hovered = false;
+
+  hostEl.onmouseenter = () => {
+    hovered = true;
+    if (!videoEl) {
+      videoEl = document.createElement('video');
+      videoEl.className = 'specimen-hover-video';
+      videoEl.muted = true;
+      videoEl.loop = true;
+      videoEl.playsInline = true;
+      videoEl.preload = 'none';
+      videoEl.setAttribute('aria-hidden', 'true');
+      videoEl.src = work.video.src;
+      videoEl.addEventListener('canplay', () => {
+        if (hovered && videoEl) {
+          videoEl.classList.add('is-visible');
+          if (badgeEl) badgeEl.classList.add('is-visible');
+          videoEl.play().catch(() => {});
+        }
+      });
+      hostEl.appendChild(videoEl);
+      state.hoverVideoEl = videoEl;
+
+      badgeEl = document.createElement('span');
+      badgeEl.className = 'specimen-preview-indicator';
+      badgeEl.setAttribute('aria-hidden', 'true');
+      badgeEl.textContent = 'PREVIEW';
+      hostEl.appendChild(badgeEl);
+    } else {
+      if (videoEl.readyState >= 2) {
+        videoEl.classList.add('is-visible');
+        if (badgeEl) badgeEl.classList.add('is-visible');
+      }
+      videoEl.play().catch(() => {});
+    }
+  };
+
+  hostEl.onmouseleave = () => {
+    hovered = false;
+    if (videoEl) {
+      videoEl.classList.remove('is-visible');
+      videoEl.pause();
+    }
+    if (badgeEl) badgeEl.classList.remove('is-visible');
+  };
+}
+
+function cleanupHoverPreview() {
+  if (state.hoverVideoEl) {
+    state.hoverVideoEl.pause();
+    state.hoverVideoEl.removeAttribute('src');
+    state.hoverVideoEl.load();
+    state.hoverVideoEl = null;
+  }
+  els.oledScreenMedia.onmouseenter = null;
+  els.oledScreenMedia.onmouseleave = null;
+}
+
+function selectChannel(chId) {
+  state.activeChannel = chId;
+  cleanupHoverPreview();
+
+  if (chId === '00') {
+    els.oledBay.classList.remove('has-work');
+    els.footerChannel.textContent = 'CH 00 / OPTICAL GIMBAL';
+    state.userOverrideOrbit = false;
+    state.userOverrideSplit = false;
+    unparkGauges();
+    if (state.sculpture && els.modal.hidden && els.aboutModal.hidden) {
+      state.sculpture.resume();
+    }
+    renderChannels();
     return;
   }
 
-  els.emptyState.hidden = true;
-  els.galleryGrid.hidden = false;
-
-  if (filtered.length === 1) {
-    els.galleryGrid.classList.add('gallery-grid--single');
-    els.galleryGrid.appendChild(buildSingleWorkSpread(filtered[0], '01'));
-  } else if (filtered.length === 2) {
-    els.galleryGrid.classList.add('gallery-grid--two');
-    filtered.forEach((work, i) => {
-      const idxLabel = String(i + 1).padStart(2, '0');
-      els.galleryGrid.appendChild(buildSpecimenCard(work, idxLabel));
-    });
-  } else {
-    els.galleryGrid.classList.add('gallery-grid--three');
-    filtered.forEach((work, i) => {
-      const idxLabel = String(i + 1).padStart(2, '0');
-      els.galleryGrid.appendChild(buildSpecimenCard(work, idxLabel));
-    });
+  const work = WORKS.find((w) => w.id === chId);
+  if (!work) {
+    selectChannel('00');
+    return;
   }
+
+  if (state.sculpture) state.sculpture.pause();
+  parkGaugesHonest();
+
+  els.oledScreenMedia.innerHTML = '';
+  const frame = document.createElement('div');
+  frame.className = 'oled-media-frame';
+  const img = document.createElement('img');
+  img.src = work.cover;
+  img.alt = `${work.title} — ${work.subtitle || work.categoryLabel || ''}`;
+  frame.appendChild(img);
+  els.oledScreenMedia.appendChild(frame);
+  attachHoverPreview(frame, work);
+
+  els.owTag.textContent = `CH ${work.index || '01'} · ${work.formatBadge || work.categoryLabel}`;
+  els.owTitle.textContent = work.title;
+  els.owDesc.textContent = work.summary || '';
+  els.footerChannel.textContent = `CH ${work.index || '01'} / ${work.title}`;
+  els.oledBay.classList.add('has-work');
+
+  renderChannels();
+}
+
+function openAboutModal() {
+  if (!els.aboutModal.hidden) return;
+  state.lastFocusedEl = document.activeElement;
+  if (state.sculpture) state.sculpture.pause();
+  els.aboutModal.hidden = false;
+  els.aboutClose.focus();
+}
+
+function closeAboutModal() {
+  if (els.aboutModal.hidden) return;
+  els.aboutModal.hidden = true;
+  if (state.sculpture && state.activeChannel === '00' && els.modal.hidden) {
+    state.sculpture.resume();
+  }
+  if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
+    state.lastFocusedEl.focus();
+    state.lastFocusedEl = null;
+  }
+}
+
+/* ==========================================================================
+   Unified Work Detail Modal (preserved IDs & dynamic non-redundant CTAs)
+   ========================================================================== */
+function createFallbackPlate(work) {
+  const plate = document.createElement('div');
+  plate.style.cssText =
+    'width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;color:#ece8de;font-family:var(--font-mono);font-size:0.8rem;';
+  plate.textContent = `${work.index || '00'} · ${work.title || 'Untitled Work'}`;
+  return plate;
 }
 
 function cleanupActiveMedia() {
@@ -446,18 +594,14 @@ function cleanupActiveMedia() {
     state.activeViewer.dispose();
     state.activeViewer = null;
   }
-
   const videoEl = els.modalMediaHost.querySelector('video');
   if (videoEl) {
     videoEl.pause();
     videoEl.removeAttribute('src');
     videoEl.load();
   }
-
   const iframeEl = els.modalMediaHost.querySelector('iframe');
-  if (iframeEl) {
-    iframeEl.src = 'about:blank';
-  }
+  if (iframeEl) iframeEl.src = 'about:blank';
 
   els.modalMediaHost.innerHTML = '';
   els.viewerToolbar.hidden = true;
@@ -467,12 +611,8 @@ function cleanupActiveMedia() {
 }
 
 function getSlidesForWork(work) {
-  if (Array.isArray(work.gallery) && work.gallery.length > 0) {
-    return work.gallery;
-  }
-  if (work.cover) {
-    return [{ src: work.cover, caption: work.title }];
-  }
+  if (Array.isArray(work.gallery) && work.gallery.length > 0) return work.gallery;
+  if (work.cover) return [{ src: work.cover, caption: work.title }];
   return [];
 }
 
@@ -501,17 +641,58 @@ function getAvailableStageTabs(work) {
     if (videoTab) tabs.push(videoTab);
     if (modelTab) tabs.push(modelTab);
   }
-
-  if (tabs.length === 0) {
-    tabs.push({ id: 'gallery', label: '画面预览 · PREVIEW' });
-  }
+  if (tabs.length === 0) tabs.push({ id: 'gallery', label: '画面预览 · PREVIEW' });
   return tabs;
+}
+
+function renderModalActions(work, tabs) {
+  els.modalActions.innerHTML = '';
+  for (const action of work.actions || []) {
+    // Hide stage-switching CTA when user is already viewing that exact tab (zero redundancy)
+    if (action.stageTab && action.stageTab === state.activeStageTab) continue;
+
+    if (action.stageTab) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = action.primary ? 'btn-primary' : 'btn-secondary';
+      btn.textContent = action.label;
+      btn.addEventListener('click', () => {
+        if (state.activeStageTab !== action.stageTab) {
+          state.activeStageTab = action.stageTab;
+          renderStageTabs(tabs);
+          renderModalActions(work, tabs);
+          renderModalStage();
+        }
+        els.modalScrollBody.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      els.modalActions.appendChild(btn);
+      continue;
+    }
+
+    const a = document.createElement('a');
+    a.className = action.primary ? 'btn-primary' : 'btn-secondary';
+    a.href = action.href;
+    const isInternalWork = action.href.startsWith('#work=');
+    if (isInternalWork) {
+      a.textContent = `${action.label} →`;
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        openWorkModal(decodeURIComponent(action.href.slice('#work='.length)));
+      });
+    } else {
+      if (action.external) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+      a.textContent = `${action.label} ↗`;
+    }
+    els.modalActions.appendChild(a);
+  }
 }
 
 function renderModalStage() {
   const work = state.activeWork;
   if (!work) return;
-
   cleanupActiveMedia();
 
   const tabId = state.activeStageTab;
@@ -530,9 +711,7 @@ function renderModalStage() {
     } else {
       const video = document.createElement('video');
       video.src = work.video.src;
-      if (work.video.poster || work.cover) {
-        video.poster = work.video.poster || work.cover;
-      }
+      if (work.video.poster || work.cover) video.poster = work.video.poster || work.cover;
       video.controls = true;
       video.playsInline = true;
       video.preload = 'metadata';
@@ -561,9 +740,7 @@ function renderModalStage() {
   img.src = slide.src;
   img.alt = slide.caption || work.title;
   img.addEventListener('error', () => {
-    if (img.parentElement) {
-      img.replaceWith(createFallbackPlate(work));
-    }
+    if (img.parentElement) img.replaceWith(createFallbackPlate(work));
   });
   els.modalMediaHost.appendChild(img);
 
@@ -582,7 +759,6 @@ function renderStageTabs(tabs) {
     els.modalStageBar.hidden = true;
     return;
   }
-
   els.modalStageBar.hidden = false;
   for (const tab of tabs) {
     const btn = document.createElement('button');
@@ -595,6 +771,7 @@ function renderStageTabs(tabs) {
       if (state.activeStageTab === tab.id) return;
       state.activeStageTab = tab.id;
       renderStageTabs(tabs);
+      if (state.activeWork) renderModalActions(state.activeWork, tabs);
       renderModalStage();
     });
     els.modalStageTabs.appendChild(btn);
@@ -605,9 +782,8 @@ function openWorkModal(workId, { updateHash = true, initialStageTab = null } = {
   const work = WORKS.find((w) => w.id === workId);
   if (!work) return;
 
-  if (els.modal.hidden) {
-    state.lastFocusedEl = document.activeElement;
-  }
+  if (els.modal.hidden) state.lastFocusedEl = document.activeElement;
+  if (state.sculpture) state.sculpture.pause();
   state.activeWork = work;
   state.activeSlideIndex = 0;
 
@@ -617,7 +793,7 @@ function openWorkModal(workId, { updateHash = true, initialStageTab = null } = {
 
   els.modalMeta.innerHTML = '';
   const idxStrong = document.createElement('strong');
-  idxStrong.textContent = work.index || '01';
+  idxStrong.textContent = `CH ${work.index || '01'}`;
   const sep1 = document.createElement('span');
   sep1.textContent = '/';
   const badgeSpan = document.createElement('span');
@@ -631,44 +807,7 @@ function openWorkModal(workId, { updateHash = true, initialStageTab = null } = {
   els.modalTitle.textContent = work.title || '';
   els.modalSubtitle.textContent = work.subtitle || '';
 
-  els.modalActions.innerHTML = '';
-  for (const action of work.actions || []) {
-    if (action.stageTab) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = action.primary ? 'btn-primary' : 'btn-secondary';
-      btn.textContent = action.label;
-      btn.addEventListener('click', () => {
-        if (state.activeStageTab !== action.stageTab) {
-          state.activeStageTab = action.stageTab;
-          renderStageTabs(tabs);
-          renderModalStage();
-        }
-        els.modalScrollBody.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-      els.modalActions.appendChild(btn);
-      continue;
-    }
-
-    const a = document.createElement('a');
-    a.className = action.primary ? 'btn-primary' : 'btn-secondary';
-    a.href = action.href;
-    const isInternalWork = action.href.startsWith('#work=');
-    if (isInternalWork) {
-      a.textContent = `${action.label} →`;
-      a.addEventListener('click', (e) => {
-        e.preventDefault();
-        openWorkModal(decodeURIComponent(action.href.slice('#work='.length)));
-      });
-    } else {
-      if (action.external) {
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-      }
-      a.textContent = `${action.label} ↗`;
-    }
-    els.modalActions.appendChild(a);
-  }
+  renderModalActions(work, tabs);
 
   els.modalOverview.innerHTML = '';
   const paragraphs =
@@ -704,7 +843,6 @@ function openWorkModal(workId, { updateHash = true, initialStageTab = null } = {
   }
 
   els.modal.hidden = false;
-  document.body.style.overflow = 'hidden';
   els.modalScrollBody.scrollTop = 0;
 
   renderStageTabs(tabs);
@@ -721,11 +859,14 @@ function closeWorkModal({ updateHash = true } = {}) {
   if (els.modal.hidden) return;
   cleanupActiveMedia();
   els.modal.hidden = true;
-  document.body.style.overflow = '';
   state.activeWork = null;
 
   if (updateHash && window.location.hash.startsWith('#work=')) {
     history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+
+  if (state.sculpture && state.activeChannel === '00' && els.aboutModal.hidden) {
+    state.sculpture.resume();
   }
 
   if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
@@ -734,7 +875,46 @@ function closeWorkModal({ updateHash = true } = {}) {
   }
 }
 
+function syncFromHash() {
+  const hash = window.location.hash || '';
+  if (hash.startsWith('#work=')) {
+    const id = decodeURIComponent(hash.slice('#work='.length));
+    if (WORKS.some((w) => w.id === id)) {
+      if (state.activeChannel !== id) selectChannel(id);
+      if (!state.activeWork || state.activeWork.id !== id) {
+        openWorkModal(id, { updateHash: false });
+      }
+      return;
+    }
+  }
+  closeWorkModal({ updateHash: false });
+}
+
 function bindEvents() {
+  els.brandLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    selectChannel('00');
+  });
+
+  els.owOpenBtn.addEventListener('click', () => {
+    if (state.activeChannel !== '00') openWorkModal(state.activeChannel);
+  });
+
+  els.oledScreenMedia.addEventListener('click', () => {
+    if (state.activeChannel !== '00') openWorkModal(state.activeChannel);
+  });
+
+  els.oledScreenMedia.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && state.activeChannel !== '00') {
+      e.preventDefault();
+      openWorkModal(state.activeChannel);
+    }
+  });
+
+  els.btnAbout.addEventListener('click', openAboutModal);
+  els.aboutClose.addEventListener('click', closeAboutModal);
+  els.aboutBackdrop.addEventListener('click', closeAboutModal);
+
   els.modalClose.addEventListener('click', () => closeWorkModal());
   els.modalBackdrop.addEventListener('click', () => closeWorkModal());
 
@@ -766,51 +946,117 @@ function bindEvents() {
     els.viewerAutorotate.setAttribute('aria-pressed', String(active));
   });
 
+  window.addEventListener('resize', () => {
+    if (els.heroHint) {
+      els.heroHint.textContent = window.matchMedia('(max-width: 920px)').matches
+        ? '拖拽旋转 3D 机构'
+        : SITE_CONFIG.heroHint || '';
+    }
+  });
+
   window.addEventListener('keydown', (e) => {
-    if (els.modal.hidden) return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      closeWorkModal();
-    } else if (e.key === 'ArrowLeft' && state.activeStageTab === 'gallery') {
-      const slides = state.activeWork ? getSlidesForWork(state.activeWork) : [];
-      if (slides.length > 1) {
-        state.activeSlideIndex -= 1;
-        renderModalStage();
+    if (!els.modal.hidden) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeWorkModal();
+      } else if (e.key === 'ArrowLeft' && state.activeStageTab === 'gallery') {
+        const slides = state.activeWork ? getSlidesForWork(state.activeWork) : [];
+        if (slides.length > 1) {
+          state.activeSlideIndex -= 1;
+          renderModalStage();
+        }
+      } else if (e.key === 'ArrowRight' && state.activeStageTab === 'gallery') {
+        const slides = state.activeWork ? getSlidesForWork(state.activeWork) : [];
+        if (slides.length > 1) {
+          state.activeSlideIndex += 1;
+          renderModalStage();
+        }
       }
-    } else if (e.key === 'ArrowRight' && state.activeStageTab === 'gallery') {
-      const slides = state.activeWork ? getSlidesForWork(state.activeWork) : [];
-      if (slides.length > 1) {
-        state.activeSlideIndex += 1;
-        renderModalStage();
+      return;
+    }
+
+    if (!els.aboutModal.hidden) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeAboutModal();
+      }
+      return;
+    }
+
+    if (e.key === '0') {
+      selectChannel('00');
+    } else if (/^[1-9]$/.test(e.key)) {
+      const idx = Number(e.key) - 1;
+      const list = getVisibleWorks();
+      if (list[idx]) selectChannel(list[idx].id);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const ids = ['00', ...getVisibleWorks().map((w) => w.id)];
+      const cur = ids.indexOf(state.activeChannel);
+      const nextIdx =
+        e.key === 'ArrowDown' ? (cur + 1) % ids.length : (cur - 1 + ids.length) % ids.length;
+      if (document.activeElement?.getAttribute('role') !== 'slider') {
+        e.preventDefault();
+        selectChannel(ids[nextIdx]);
       }
     }
   });
 
-  window.addEventListener('hashchange', () => {
-    syncFromHash();
-  });
-}
-
-function syncFromHash() {
-  const hash = window.location.hash || '';
-  if (hash.startsWith('#work=')) {
-    const id = decodeURIComponent(hash.slice('#work='.length));
-    if (WORKS.some((w) => w.id === id)) {
-      if (!state.activeWork || state.activeWork.id !== id) {
-        openWorkModal(id, { updateHash: false });
-      }
-    }
-  } else if (!els.modal.hidden) {
-    closeWorkModal({ updateHash: false });
-  }
+  window.addEventListener('hashchange', syncFromHash);
 }
 
 function init() {
+  buildGaugeTicks(els.ticksOrbit);
+  buildGaugeTicks(els.ticksSplit);
   hydrateSiteConfig();
-  initDraftingInstrument();
   renderFilterBar();
-  renderGallery();
+  renderChannels();
   bindEvents();
+
+  try {
+    state.sculpture = createHeroSculpture(els.sculptureHost, {
+      onTelemetry({ azimuthDeg, splitNorm }) {
+        if (state.activeChannel !== '00') return;
+        if (!state.userOverrideOrbit) setOrbitNeedle(azimuthDeg);
+        if (!state.userOverrideSplit) setSplitNeedle(splitNorm);
+      }
+    });
+  } catch (err) {
+    console.error('[heroSculpture]', err);
+  }
+
+  bindInteractiveGauge(
+    els.gaugeOrbit,
+    () => state.orbitNorm,
+    (norm) => {
+      state.userOverrideOrbit = true;
+      setOrbitNeedle(norm * 360);
+      if (state.sculpture) state.sculpture.setOrbitDrive(norm);
+      if (state.overrideTimer) clearTimeout(state.overrideTimer);
+      state.overrideTimer = setTimeout(() => {
+        state.userOverrideOrbit = false;
+      }, 2200);
+    },
+    [0.15, 0.42, 0.68, 0.92]
+  );
+
+  bindInteractiveGauge(
+    els.gaugeSplit,
+    () => state.splitNorm,
+    (norm) => {
+      state.userOverrideSplit = true;
+      setSplitNeedle(norm);
+      if (state.sculpture) state.sculpture.setSplitTarget(norm);
+      if (state.overrideTimer) clearTimeout(state.overrideTimer);
+      state.overrideTimer = setTimeout(() => {
+        state.userOverrideSplit = false;
+      }, 2600);
+    },
+    [0.08, 0.36, 0.68, 0.94]
+  );
+
+  setOrbitNeedle(128);
+  setSplitNeedle(0.38);
+
   syncFromHash();
 }
 
