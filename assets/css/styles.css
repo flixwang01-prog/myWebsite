@@ -389,6 +389,7 @@ img {
 }
 
 .channel-section {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -406,14 +407,20 @@ img {
 .channel-stack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1px 2px 5px 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(23, 25, 22, 0.28) transparent;
 }
 
 /* Machined tactile keycaps */
 .ch-key {
   position: relative;
   width: 100%;
-  padding: 13px 15px;
+  flex-shrink: 0;
+  padding: 11px 14px;
   border: 0;
   border-radius: 5px;
   background: linear-gradient(180deg, #2d3138 0%, var(--key) 100%);

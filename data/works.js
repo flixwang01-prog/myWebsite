@@ -36,6 +36,15 @@ export const CATEGORIES = [
     emptyTitle: '独立影像作品策展筹备中',
     emptySubtitle: 'CURATING STANDALONE FILMS & MOTION',
     emptyNote: '用于收录独立影像短片、剪辑与视觉实验作品（各建模项目的配套演示视频已整合至对应作品详情页内观看）。'
+  },
+  {
+    id: 'design',
+    label: '视觉与品牌设计',
+    labelEn: 'DESIGN',
+    description: '品牌视觉识别、LOGO 配色规范、矢量图形与平面设计作品',
+    emptyTitle: '视觉与品牌设计作品整理中',
+    emptySubtitle: 'CURATING BRAND & VISUAL DESIGN',
+    emptyNote: '用于收录品牌 LOGO、色彩体系、矢量图形与延展视觉设计作品。'
   }
 ];
 
@@ -254,6 +263,66 @@ export const WORKS = [
       background: '#17191e',
       color: '#d4d7dc'
     }
+  },
+
+  {
+    id: 'wujiaochang-logo',
+    index: '04',
+    category: 'design',
+    categoryLabel: '品牌视觉设计',
+    formatBadge: 'BRAND · SVG · COLOR SYSTEM',
+    title: '创领五角场品牌LOGO填色设计',
+    subtitle: 'Innovation Leads Wujiaochang — Brand Color System',
+    year: '2026',
+    cover: './works/wujiaochang-logo/scheme-main-wucaizhiju.png',
+    summary:
+      '紧扣五角场“彩蛋”地标与五大创新方向，保留原线稿呈献《五彩智聚》主推方案、两套备选及完整色值规范。',
+    overview: [
+      '紧扣五角场“彩蛋”地标与五大方向，在严格保留原线稿结构的基础上，呈献主推方案《五彩智聚·创领未来》与两套差异化备选方案。主推方案以五条环带对应五大内涵：科创深蓝锚定“创新策源地”，首发橙红彰显“创业首发站”活力，琥珀金激活商圈“创流引力场”，智服青碧诠释“创服新E站”温度，灵感幻紫融汇大学路“创作灵感源”。',
+      '中心网格由青蓝渐跃至橙金、文字采用杨浦墨蓝规范，兼顾高辨识度与延展美感；另附科技向《智算星河》与人文向《书香潮涌》两套备选方案及完整的 HEX / RGB / CMYK 标准色值表与 SVG 矢量源文件，可延展至徽章、帆布袋、赛事导视及数字媒体等文创场景。'
+    ],
+    tags: ['Brand Identity', 'Color System', 'SVG Vector', 'Visual Design'],
+    specs: [
+      { label: '征集主题', value: '五角场街道社区营商办 · 品牌 LOGO 填色设计' },
+      { label: '方案构成', value: '主推《五彩智聚》+ 备选《智算星河》《书香潮涌》' },
+      { label: '交付规格', value: 'A4 300dpi 效果图 · SVG 矢量源文件 · 标准色值表' },
+      { label: '延展场景', value: '徽章 / 帆布袋 / 赛事导视 / 数字媒体' },
+      { label: '归档年份', value: '2026' }
+    ],
+    actions: [
+      {
+        label: '查看标准色值表 (PDF)',
+        labelEn: 'COLOR PDF',
+        href: './works/wujiaochang-logo/color-palette.pdf',
+        primary: true,
+        external: true
+      },
+      {
+        label: '查看 SVG 矢量源文件',
+        labelEn: 'SVG SOURCE',
+        href: 'https://github.com/flixwang01-prog/myWebsite/tree/main/works/wujiaochang-logo/svg',
+        primary: false,
+        external: true
+      }
+    ],
+    gallery: [
+      {
+        src: './works/wujiaochang-logo/scheme-main-wucaizhiju.png',
+        caption: '主推方案《五彩智聚·创领未来》— 五条环带分应五大创新方向'
+      },
+      {
+        src: './works/wujiaochang-logo/scheme-alt1-zhisuanxinghe.png',
+        caption: '备选方案一《智算星河·青蓝领航》— 人工智能与智慧平台科技向配色'
+      },
+      {
+        src: './works/wujiaochang-logo/scheme-alt2-shuxiangchaoyong.png',
+        caption: '备选方案二《书香潮涌·人文暖阳》— 文创商圈与双创大赛人文向配色'
+      },
+      {
+        src: './works/wujiaochang-logo/color-palette.png',
+        caption: '标准色值规范表 — 三套方案完整 HEX / RGB / CMYK 色值对照'
+      }
+    ]
   }
 
   /* ============================================================================

@@ -120,6 +120,7 @@ function shortRockerLabel(cat) {
   if (cat.id === 'web3d') return 'WEB 3D';
   if (cat.id === 'solidworks') return 'CAD';
   if (cat.id === 'video') return 'VIDEO';
+  if (cat.id === 'design') return 'DESIGN';
   return String(cat.labelEn || cat.label).toUpperCase();
 }
 
@@ -437,6 +438,10 @@ function renderChannels() {
     const subLabel =
       work.category === 'solidworks'
         ? 'SOLIDWORKS · 3D · VIDEO'
+        : work.category === 'design'
+        ? work.formatBadge || 'BRAND · DESIGN'
+        : work.category === 'video'
+        ? 'MOTION · VIDEO'
         : work.video
         ? 'WEB 3D · VIDEO'
         : 'WEB 3D';
