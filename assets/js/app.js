@@ -445,6 +445,8 @@ function renderChannels() {
         ? work.formatBadge || 'WEBGL 2D · SHADER'
         : work.category === 'video'
         ? 'MOTION · VIDEO'
+        : work.formatBadge && !work.formatBadge.includes('THREE.JS')
+        ? work.formatBadge
         : work.video
         ? 'WEB 3D · VIDEO'
         : 'WEB 3D';
@@ -459,6 +461,11 @@ function renderChannels() {
       })
     );
   });
+
+  const activeKey = els.channelStack.querySelector('.ch-key.is-active');
+  if (activeKey && typeof activeKey.scrollIntoView === 'function') {
+    activeKey.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 }
 
 function attachHoverPreview(hostEl, work) {

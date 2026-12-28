@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小船航行 · 微缩海湾物语</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23102a36'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%233ec0b4'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23f8853e'/%3E%3C/svg%3E"
+  />
+  <!-- 圆润饱满艺术字体（Fredoka 立体圆润数字 + M PLUS Rounded 1c 圆润中文） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --parchment-top: #fffdf7;
+      --parchment-mid: #f7efe0;
+      --parchment-bot: #ede2cd;
+      --clay-lip: #d2c2a5;
+      --clay-edge: rgba(255, 255, 255, 0.92);
+      --ink: #2c353d;
+      --ink-soft: #756e62;
+      --orange-hi: #ff9c54;
+      --orange-mid: #f0702b;
+      --orange-deep: #c94e14;
+      --orange-lip: #9d3708;
+      --font-round: "Fredoka", "M PLUS Rounded 1c", "YouYuan", "STYuanti-SC-Bold", "PingFang SC", sans-serif;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #102a36;
+      font-family: var(--font-round);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #gpu-canvas {
+      display: block; width: 100vw; height: 100vh; cursor: grab;
+    }
+    #gpu-canvas:active { cursor: grabbing; }
+
+    /* ================= 3D 陶瓷/软陶实体筹码风左上角 HUD（严格对标蓝本图 3！） ================= */
+    .top-left-stack {
+      position: fixed; top: 20px; left: 20px;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+      z-index: 12; transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .top-left-row {
+      display: inline-flex; align-items: center; gap: 10px;
+    }
+    .back-home-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--parchment-top) 0%, var(--parchment-mid) 68%, var(--parchment-bot) 100%);
+      box-shadow:
+        inset 0 2.5px 1px var(--clay-edge),
+        inset 0 -2px 3px rgba(178, 158, 124, 0.35),
+        0 5px 0 var(--clay-lip),
+        0 12px 24px rgba(18, 36, 46, 0.28);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13.5px; font-weight: 800; line-height: 1;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, color 0.14s ease;
+    }
+    .back-home-pill:hover {
+      transform: translateY(-2px);
+      color: var(--orange-deep);
+    }
+    .back-home-pill:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 2px 2px rgba(0,0,0,0.08), 0 1.5px 0 var(--clay-lip), 0 4px 10px rgba(18,36,46,0.22);
+    }
+
+    /* 3D 浮雕金币胶囊 */
+    .coin-pill {
+      display: inline-flex; align-items: center; gap: 11px;
+      padding: 8px 20px 9px 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--parchment-top) 0%, var(--parchment-mid) 68%, var(--parchment-bot) 100%);
+      box-shadow:
+        inset 0 2.5px 1px var(--clay-edge),
+        inset 0 -2px 3px rgba(178, 158, 124, 0.35),
+        0 5px 0 var(--clay-lip),
+        0 12px 24px rgba(18, 36, 46, 0.28);
+      font-family: "Fredoka", var(--font-round);
+      font-size: 24px; font-weight: 700; letter-spacing: 0.4px; color: var(--ink);
+      line-height: 1;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .coin-pill.pop { transform: scale(1.12); }
+
+    .coin-3d {
+      position: relative;
+      width: 31px; height: 31px; border-radius: 50%; flex-shrink: 0;
+      background: radial-gradient(circle at 32% 26%, #fff199 0%, #f9c438 48%, #e19612 86%, #c67c08 100%);
+      box-shadow:
+        inset 0 2.5px 3px rgba(255, 255, 230, 0.85),
+        inset 0 -3px 3px rgba(160, 92, 0, 0.55),
+        0 2.5px 0 #b87308,
+        0 4px 8px rgba(140, 82, 0, 0.28);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .coin-3d::before {
+      content: ""; width: 17px; height: 17px; border-radius: 50%;
+      border: 2px solid rgba(255, 244, 184, 0.72);
+      box-shadow: inset 0 1px 2px rgba(168, 102, 0, 0.35);
+    }
+
+    /* 3D 实体陶土任务卡片（紧凑比例、清晰粗细层级：小标签 + 特粗大数字 + 轻体单位！） */
+    .mission-card {
+      width: 232px;
+      padding: 13px 15px 13px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, var(--parchment-top) 0%, var(--parchment-mid) 74%, var(--parchment-bot) 100%);
+      box-shadow:
+        inset 0 2px 1px var(--clay-edge),
+        inset 0 -2px 3px rgba(176, 156, 120, 0.26),
+        0 5px 0 var(--clay-lip),
+        0 12px 24px rgba(24, 38, 42, 0.18);
+    }
+
+    .mission-top {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+    }
+
+    /* 3D 胖墩方圆图标徽章 */
+    .mission-badge {
+      width: 46px; height: 46px; border-radius: 15px; flex-shrink: 0;
+      background: linear-gradient(165deg, #6e8fd8 0%, #4e6cb5 65%, #3d5698 100%);
+      box-shadow:
+        inset 0 2.5px 2px rgba(255, 255, 255, 0.36),
+        inset 0 -2.5px 3px rgba(24, 40, 82, 0.28),
+        0 3.5px 0 #334880,
+        0 6px 12px rgba(35, 55, 102, 0.24);
+      display: flex; align-items: center; justify-content: center;
+      color: #fffdf8;
+    }
+    .mission-badge.raft {
+      background: linear-gradient(165deg, #f5964e 0%, #df6b24 65%, #c25514 100%);
+      box-shadow: inset 0 2.5px 2px rgba(255,255,255,0.36), inset 0 -2.5px 3px rgba(110,40,0,0.28), 0 3.5px 0 #9b400c, 0 6px 12px rgba(160,65,15,0.24);
+    }
+    .mission-badge.fish {
+      background: linear-gradient(165deg, #3ec0b4 0%, #24948a 65%, #1a7870 100%);
+      box-shadow: inset 0 2.5px 2px rgba(255,255,255,0.36), inset 0 -2.5px 3px rgba(10,60,55,0.28), 0 3.5px 0 #135c56, 0 6px 12px rgba(20,90,85,0.24);
+    }
+
+    .mission-text { min-width: 0; flex: 1; }
+    .mission-tag {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 2px; color: #8c8272;
+      margin-bottom: 2px;
+    }
+    .mission-headline {
+      display: flex; align-items: baseline; gap: 5px; line-height: 1.15;
+    }
+    .mission-num {
+      font-family: "Fredoka", var(--font-round);
+      font-size: 22px; font-weight: 700; color: var(--ink);
+    }
+    .mission-unit {
+      font-size: 13px; font-weight: 500; color: #6e6659;
+    }
+
+    /* 3D 内凹圆槽进度条 */
+    .progress-track {
+      width: 100%; height: 9px; border-radius: 999px;
+      background: #e4d8c3;
+      box-shadow: inset 0 2px 3px rgba(108, 90, 62, 0.26), 0 1px 0 rgba(255, 255, 255, 0.8);
+      overflow: hidden; margin-bottom: 8px; padding: 2px;
+    }
+    .progress-fill {
+      height: 100%; width: 22%; border-radius: 999px;
+      background: linear-gradient(180deg, #68d2b2 0%, #37ab8c 100%);
+      transition: width 0.28s ease;
+    }
+
+    .mission-status {
+      font-size: 12.5px; font-weight: 500; color: #7a7164;
+    }
+
+    /* ================= 右上角：3 枚 3D 实体陶瓷圆按钮 ================= */
+    .top-right-bar {
+      position: fixed; top: 20px; right: 20px;
+      display: flex; gap: 12px; z-index: 20;
+    }
+    .circle-btn {
+      width: 50px; height: 50px; border-radius: 50%; border: none;
+      background: linear-gradient(180deg, var(--parchment-top) 0%, var(--parchment-mid) 70%, var(--parchment-bot) 100%);
+      box-shadow:
+        inset 0 2.5px 1px var(--clay-edge),
+        inset 0 -2px 3px rgba(178, 158, 124, 0.35),
+        0 4.5px 0 var(--clay-lip),
+        0 10px 20px rgba(18, 36, 46, 0.26);
+      color: var(--ink);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+    }
+    .circle-btn:hover { transform: translateY(-2px); }
+    .circle-btn:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 2px 2px rgba(0,0,0,0.08), 0 1.5px 0 var(--clay-lip), 0 4px 10px rgba(18,36,46,0.22);
+    }
+    .circle-btn.active {
+      background: linear-gradient(180deg, #43c4b8 0%, #24968c 78%, #1c7e75 100%);
+      color: #fffdf8;
+      box-shadow: inset 0 2.5px 2px rgba(255,255,255,0.45), 0 4.5px 0 #145e58, 0 10px 20px rgba(16,80,75,0.32);
+    }
+
+    /* 弹出 3D 奶油抽屉（玩法切换 / 天色与细腻参数） */
+    .popover {
+      position: fixed; top: 82px; right: 20px; width: 276px;
+      padding: 16px 17px; border-radius: 24px;
+      background: linear-gradient(180deg, var(--parchment-top) 0%, var(--parchment-mid) 78%, var(--parchment-bot) 100%);
+      box-shadow:
+        inset 0 2.5px 1.5px var(--clay-edge),
+        0 6px 0 var(--clay-lip),
+        0 18px 36px rgba(14, 30, 40, 0.34);
+      display: none; flex-direction: column; gap: 11px;
+      z-index: 25;
+    }
+    .popover.open { display: flex; }
+    .pop-title {
+      font-size: 14px; font-weight: 800; color: var(--ink);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .pop-title small { font-weight: 700; color: var(--ink-soft); font-size: 11.5px; }
+
+    .mission-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 16px; border: 2px solid transparent;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 2.5px 0 rgba(196, 178, 146, 0.6);
+      cursor: pointer; text-align: left; font-family: inherit;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .mission-item:hover { transform: translateY(-1px); background: #fff; }
+    .mission-item.active { border-color: var(--orange-mid); background: #fffaf2; }
+    .mission-item strong { display: block; font-size: 13.5px; color: var(--ink); }
+    .mission-item span { display: block; font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; }
+    .reward-tag {
+      margin-left: auto; font-family: "Fredoka", var(--font-round); font-size: 12px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px;
+      background: #ffefc4; color: #a86404; white-space: nowrap;
+    }
+
+    .mood-grid, .quick-toggles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .pill-toggle {
+      border: none; padding: 8px 10px; border-radius: 13px; font-family: inherit;
+      background: rgba(110, 96, 74, 0.11); color: var(--ink);
+      box-shadow: 0 2.5px 0 rgba(155, 138, 110, 0.35);
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .pill-toggle:hover { background: rgba(110, 96, 74, 0.17); }
+    .pill-toggle.active {
+      background: linear-gradient(180deg, var(--orange-hi), var(--orange-mid));
+      color: #fff; box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.45), 0 3px 0 var(--orange-deep);
+    }
+
+    .slider-line { display: flex; flex-direction: column; gap: 5px; }
+    .slider-line label {
+      display: flex; justify-content: space-between;
+      font-size: 12px; font-weight: 700; color: var(--ink-soft);
+    }
+    input[type="range"] {
+      -webkit-appearance: none; width: 100%; height: 9px; border-radius: 999px; outline: none; cursor: pointer;
+      background: #dfd3bd; box-shadow: inset 0 2px 3px rgba(105, 86, 56, 0.28);
+    }
+    #speed-slider { background: linear-gradient(90deg, #39b89b 0%, #f3be42 58%, #ee702c 100%); }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 19px; height: 19px; border-radius: 50%;
+      background: linear-gradient(180deg, #fff, #f4ead8);
+      border: 2.5px solid var(--orange-mid);
+      box-shadow: 0 2.5px 6px rgba(0, 0, 0, 0.26);
+    }
+
+    /* ================= 底部中央：纤细修长的 3D 奶油轻提示缎带 ================= */
+    .bottom-pill {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      padding: 9px 30px; border-radius: 999px;
+      max-width: calc(100vw - 440px); overflow: hidden; text-overflow: ellipsis;
+      background: linear-gradient(180deg, var(--parchment-top) 0%, var(--parchment-mid) 76%, var(--parchment-bot) 100%);
+      box-shadow:
+        inset 0 2px 1px var(--clay-edge),
+        0 4px 0 var(--clay-lip),
+        0 10px 20px rgba(24, 38, 42, 0.18);
+      color: #463e34; font-size: 13.5px; font-weight: 700;
+      letter-spacing: 0.5px; white-space: nowrap;
+      z-index: 12; transition: all 0.26s ease;
+    }
+    .bottom-pill.reward {
+      background: linear-gradient(180deg, #fff6d6 0%, #ffe49c 100%);
+      box-shadow: inset 0 2px 1px rgba(255,255,255,0.9), 0 4.5px 0 #d6a535, 0 12px 24px rgba(145, 92, 0, 0.28);
+      color: #6e4100;
+    }
+
+    /* ================= 右下角：3D 球面光泽大橘色汽笛按钮 + 立体交互键 ================= */
+    .bottom-right-bar {
+      position: fixed; right: 24px; bottom: 24px;
+      display: flex; align-items: center; gap: 13px;
+      z-index: 12; transition: opacity 0.26s ease;
+    }
+
+    .action-pill {
+      display: none; align-items: center; gap: 8px;
+      padding: 13px 22px; border-radius: 999px; border: none; font-family: inherit;
+      background: linear-gradient(180deg, var(--orange-hi) 0%, var(--orange-mid) 68%, var(--orange-deep) 100%);
+      box-shadow:
+        inset 0 2.5px 2px rgba(255, 255, 255, 0.46),
+        0 5px 0 var(--orange-lip),
+        0 12px 24px rgba(170, 62, 12, 0.38);
+      color: #fffdf8; font-size: 14.5px; font-weight: 800; cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+    .action-pill.visible { display: inline-flex; }
+    .action-pill.teal {
+      background: linear-gradient(180deg, #43c4b8 0%, #24968c 70%, #1a7a72 100%);
+      box-shadow: inset 0 2.5px 2px rgba(255,255,255,0.45), 0 5px 0 #135c56, 0 12px 24px rgba(16,86,80,0.34);
+    }
+    .action-pill:hover { transform: translateY(-2px); }
+    .action-pill:active { transform: translateY(3px); }
+
+    /* 现代温润软陶 3D 橘色汽笛键（柔和顶光 + 扎实底厚，告别旧式廉价亮斑！） */
+    .horn-btn {
+      width: 64px; height: 64px; border-radius: 50%; border: none;
+      background: linear-gradient(180deg, #f8853e 0%, #ee6b26 68%, #db5818 100%);
+      box-shadow:
+        inset 0 2.5px 2px rgba(255, 232, 206, 0.52),
+        inset 0 -3px 4px rgba(152, 48, 8, 0.30),
+        0 5px 0 #ae3f0c,
+        0 12px 24px rgba(140, 48, 10, 0.32);
+      color: #fffdf8;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+    }
+    .horn-btn:hover { transform: translateY(-2px) scale(1.03); }
+    .horn-btn:active {
+      transform: translateY(3.5px) scale(0.97);
+      box-shadow: inset 0 2px 3px rgba(145,42,4,0.35), 0 1.5px 0 #ae3f0c, 0 5px 12px rgba(140,48,10,0.26);
+    }
+
+    body.ui-hidden .top-left-stack,
+    body.ui-hidden .bottom-pill,
+    body.ui-hidden .bottom-right-bar,
+    body.ui-hidden .popover {
+      opacity: 0; pointer-events: none; transform: translateY(-6px);
+    }
+
+    #error-overlay {
+      position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+      background: rgba(12, 30, 38, 0.88); z-index: 60; padding: 24px;
+    }
+    .error-box {
+      max-width: 460px; background: var(--parchment-top); border-radius: 24px; padding: 26px 28px; text-align: center;
+      box-shadow: 0 6px 0 var(--clay-lip), 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .error-box h2 { margin: 0 0 10px; color: var(--orange-deep); }
+    .error-box p { margin: 0; line-height: 1.65; color: var(--ink-soft); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <canvas id="gpu-canvas"></canvas>
+
+  <!-- 左上角：纯净 3D 实体陶瓷风返回胶囊 + 金币胶囊 + 任务卡 -->
+  <div class="top-left-stack">
+    <div class="top-left-row">
+      <a class="back-home-pill" id="gallery-back-nav" href="../../index.html" aria-label="返回作品集首页">← 作品集</a>
+      <div class="coin-pill" id="coin-pill">
+        <span class="coin-3d"></span>
+        <span id="val-coins">180</span>
+      </div>
+    </div>
+
+    <div class="mission-card">
+      <div class="mission-top">
+        <div class="mission-badge" id="mission-badge">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M3 16l2 4h14l2-4H3zm3-2h12v-3h-2V7h-3v4h-2V5H8v6H6v3z"/>
+          </svg>
+        </div>
+        <div class="mission-text">
+          <div class="mission-tag" id="mission-tag">靠泊引航</div>
+          <div class="mission-headline">
+            <span class="mission-num" id="mission-num">12.0</span>
+            <span class="mission-unit" id="mission-unit">米至石砌泊位</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="mission-progress"></div>
+      </div>
+
+      <div class="mission-status" id="mission-status">驶近货轮按 E 系缆</div>
+    </div>
+  </div>
+
+  <!-- 右上角：3 枚统一航海圆润厚线 3D 陶瓷圆按钮（罗盘视角 / 航海日志 / 设置） -->
+  <div class="top-right-bar">
+    <button class="circle-btn" id="btn-cam" title="切换海图视角">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3d352e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="8.5"/><polygon points="15.5,8.5 13.6,13.6 8.5,15.5 10.4,10.4" fill="#3d352e" stroke="none"/>
+      </svg>
+    </button>
+    <button class="circle-btn" id="btn-missions" title="港湾委托">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3d352e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="4.5" width="14" height="16.5" rx="3.2"/><path d="M9.5 4.5V3.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1"/><path d="M9 10.5h6M9 14.5h6M9 18h3.5"/>
+      </svg>
+    </button>
+    <button class="circle-btn" id="btn-settings" title="光影与航行设置">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3d352e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="4.5" y1="7.5" x2="19.5" y2="7.5"/><circle cx="9.5" cy="7.5" r="2.2" fill="#3d352e"/>
+        <line x1="4.5" y1="12.5" x2="19.5" y2="12.5"/><circle cx="15" cy="12.5" r="2.2" fill="#3d352e"/>
+        <line x1="4.5" y1="17.5" x2="19.5" y2="17.5"/><circle cx="10.5" cy="17.5" r="2.2" fill="#3d352e"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- 弹出抽屉 1：港湾玩法委托 -->
+  <div class="popover" id="pop-missions">
+    <div class="pop-title"><span>港湾委托</span><small>点击即刻出航</small></div>
+    <button class="mission-item active" data-mission="berthing">
+      <div><strong>巨轮拖带靠泊</strong><span>牵引集装箱货轮靠向石砌码头</span></div>
+      <span class="reward-tag">+80</span>
+    </button>
+    <button class="mission-item" data-mission="towing">
+      <div><strong>彩旗货筏拖运</strong><span>将货筏送达同色旗帜木码头</span></div>
+      <span class="reward-tag">+40</span>
+    </button>
+    <button class="mission-item" data-mission="fishing">
+      <div><strong>浅海珊瑚捕鱼</strong><span>慢速驶过珊瑚礁捕捞热带鱼</span></div>
+      <span class="reward-tag">+5/尾</span>
+    </button>
+  </div>
+
+  <!-- 弹出抽屉 2：光影氛围与精致控制 -->
+  <div class="popover" id="pop-settings">
+    <div class="pop-title"><span>天色与航行</span></div>
+    <div class="mood-grid">
+      <button class="pill-toggle active" data-mood="warm_day">暖阳港湾</button>
+      <button class="pill-toggle" data-mood="twilight">灯火微醺</button>
+      <button class="pill-toggle" data-mood="dusk">薄暮探照</button>
+      <button class="pill-toggle" data-mood="night">星夜灯塔</button>
+    </div>
+    <div class="slider-line">
+      <label><span>航速油门</span><span id="lbl-speed">52%</span></label>
+      <input type="range" id="speed-slider" min="0" max="100" value="52" />
+    </div>
+    <div class="slider-line">
+      <label><span>海浪起伏</span><span id="lbl-wave">1.00×</span></label>
+      <input type="range" id="wave-slider" min="30" max="175" value="100" />
+    </div>
+    <div class="slider-line">
+      <label><span>移轴景深</span><span id="lbl-dof">78%</span></label>
+      <input type="range" id="dof-slider" min="0" max="125" value="78" />
+    </div>
+    <div class="quick-toggles">
+      <button class="pill-toggle" id="btn-spot">船顶探照灯</button>
+      <button class="pill-toggle" id="btn-auto">自动巡航</button>
+      <button class="pill-toggle" id="btn-audio">港湾海浪声</button>
+      <button class="pill-toggle" id="btn-hide">纯净赏景</button>
+    </div>
+  </div>
+
+  <!-- 底部中央：简短诗意轻提示 -->
+  <div class="bottom-pill" id="bottom-pill">驶近港湾货轮 · 轻柔协助靠泊</div>
+
+  <!-- 右下角：上下文交互键 + 3D 球面光泽大橘色汽笛键 -->
+  <div class="bottom-right-bar">
+    <button class="action-pill" id="btn-action">系缆拖带 [E]</button>
+    <button class="horn-btn" id="btn-horn" title="鸣笛 (Space)">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M19.5 6.5c-.6 0-1.1.4-1.2 1l-.2.8-8.6 2.7H6.2C4.9 11 4 11.9 4 13v.2c0 1.1.9 2 2.2 2h3.3l8.6 2.7.2.8c.1.6.6 1 1.2 1 .7 0 1.3-.6 1.3-1.3V7.8c0-.7-.6-1.3-1.3-1.3z"/>
+      </svg>
+    </button>
+  </div>
+
+  <div id="error-overlay">
+    <div class="error-box">
+      <h2>需要支持 WebGPU 的浏览器</h2>
+      <p id="error-text"></p>
+    </div>
+  </div>
+
+  <script type="module">
+    import { HarborEngine } from './js/render-engine.js';
+
+    const canvas = document.getElementById('gpu-canvas');
+    const coinPill = document.getElementById('coin-pill');
+    const valCoins = document.getElementById('val-coins');
+    const missionBadge = document.getElementById('mission-badge');
+    const missionTag = document.getElementById('mission-tag');
+    const missionNum = document.getElementById('mission-num');
+    const missionUnit = document.getElementById('mission-unit');
+    const missionProgress = document.getElementById('mission-progress');
+    const missionStatus = document.getElementById('mission-status');
+    const bottomPill = document.getElementById('bottom-pill');
+    const btnAction = document.getElementById('btn-action');
+    const btnCam = document.getElementById('btn-cam');
+    const btnMissions = document.getElementById('btn-missions');
+    const btnSettings = document.getElementById('btn-settings');
+    const popMissions = document.getElementById('pop-missions');
+    const popSettings = document.getElementById('pop-settings');
+    const btnSpot = document.getElementById('btn-spot');
+    const btnAuto = document.getElementById('btn-auto');
+    const btnAudio = document.getElementById('btn-audio');
+    const btnHide = document.getElementById('btn-hide');
+    const btnHorn = document.getElementById('btn-horn');
+
+    const BADGE_SVGS = {
+      ship: '<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M3 16l2 4h14l2-4H3zm3-2h12v-3h-2V7h-3v4h-2V5H8v6H6v3z"/></svg>',
+      raft: '<svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M4 16h16v3H4v-3zm2-5h5v4H6v-4zm6-2h5v6h-5V9zM14 3l5 2.5L14 8V3z"/></svg>',
+      fish: '<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 6c-4.5 0-8 2.8-9.5 6 1.5 3.2 5 6 9.5 6 3.1 0 5.9-1.4 7.7-3.6L22 17V7l-2.3 2.6C17.9 7.4 15.1 6 12 6zm-3 5a1.3 1.3 0 1 1 0 2.6A1.3 1.3 0 0 1 9 11z"/></svg>',
+    };
+
+    let rewardToastUntil = 0;
+    let lastCoins = 180;
+
+    const engine = new HarborEngine(canvas, {
+      onStateUpdate: ({ coins, mission, action }) => {
+        if (coins !== lastCoins) {
+          lastCoins = coins;
+          valCoins.textContent = coins;
+          coinPill.classList.add('pop');
+          setTimeout(() => coinPill.classList.remove('pop'), 260);
+        }
+
+        missionBadge.className = `mission-badge ${mission.icon}`;
+        missionBadge.innerHTML = BADGE_SVGS[mission.icon] || BADGE_SVGS.ship;
+        missionTag.textContent = mission.tag;
+        missionNum.textContent = mission.num;
+        missionUnit.textContent = mission.unit;
+        missionProgress.style.width = `${Math.round(mission.progress * 100)}%`;
+        missionStatus.textContent = mission.status;
+
+        if (performance.now() > rewardToastUntil) {
+          bottomPill.classList.remove('reward');
+          bottomPill.textContent = mission.hint;
+        }
+
+        if (action) {
+          btnAction.textContent = action.label;
+          btnAction.className = `action-pill visible ${action.accent === 'teal' ? 'teal' : ''}`;
+        } else {
+          btnAction.className = 'action-pill';
+        }
+      },
+      onReward: ({ text }) => {
+        rewardToastUntil = performance.now() + 4000;
+        bottomPill.textContent = text;
+        bottomPill.classList.add('reward');
+      },
+      onAutoCruiseChange: (on) => btnAuto.classList.toggle('active', on),
+      onSpotlightChange: (on) => btnSpot.classList.toggle('active', on),
+    });
+
+    function closePopovers() {
+      popMissions.classList.remove('open'); popSettings.classList.remove('open');
+      btnMissions.classList.remove('active'); btnSettings.classList.remove('active');
+    }
+
+    btnMissions.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !popMissions.classList.contains('open');
+      closePopovers();
+      if (willOpen) { popMissions.classList.add('open'); btnMissions.classList.add('active'); }
+    });
+    btnSettings.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !popSettings.classList.contains('open');
+      closePopovers();
+      if (willOpen) { popSettings.classList.add('open'); btnSettings.classList.add('active'); }
+    });
+    canvas.addEventListener('pointerdown', closePopovers);
+
+    document.querySelectorAll('.mission-item').forEach((item) => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.mission-item').forEach((i) => i.classList.remove('active'));
+        item.classList.add('active');
+        engine.focusMission(item.dataset.mission);
+        closePopovers();
+      });
+    });
+
+    document.querySelectorAll('[data-mood]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-mood]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        engine.setMood(btn.dataset.mood);
+        btnSpot.classList.toggle('active', engine.isSpotlightActive());
+      });
+    });
+
+    document.getElementById('speed-slider').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      document.getElementById('lbl-speed').textContent = `${v}%`;
+      engine.setThrottle(v / 100);
+    });
+    document.getElementById('wave-slider').addEventListener('input', (e) => {
+      const v = Number(e.target.value) / 100;
+      document.getElementById('lbl-wave').textContent = `${v.toFixed(2)}×`;
+      engine.setWaveScale(v);
+    });
+    document.getElementById('dof-slider').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      document.getElementById('lbl-dof').textContent = `${v}%`;
+      engine.setDofStrength(v / 100);
+    });
+
+    btnCam.addEventListener('click', () => {
+      const mode = engine.cycleCameraMode();
+      btnCam.classList.toggle('active', mode !== 'diorama');
+      const names = { diorama: '微缩跟拍', harbor: '群岛俯瞰', village: '渔村集市' };
+      rewardToastUntil = performance.now() + 2000;
+      bottomPill.classList.remove('reward');
+      bottomPill.textContent = `镜头 · ${names[mode]}`;
+    });
+
+    btnSpot.addEventListener('click', () => btnSpot.classList.toggle('active', engine.toggleSpotlight()));
+    btnAuto.addEventListener('click', () => btnAuto.classList.toggle('active', engine.toggleAutoCruise()));
+    btnAudio.addEventListener('click', () => btnAudio.classList.toggle('active', engine.toggleAudio()));
+    btnHide.addEventListener('click', () => { document.body.classList.toggle('ui-hidden'); closePopovers(); });
+    btnAction.addEventListener('click', () => engine.triggerContextualAction());
+    btnHorn.addEventListener('click', () => engine.honkHorn());
+
+    engine.init().catch((err) => {
+      console.error(err);
+      document.getElementById('error-text').textContent = err.message || String(err);
+      document.getElementById('error-overlay').style.display = 'flex';
+    });
+  </script>
+</body>
+</html>

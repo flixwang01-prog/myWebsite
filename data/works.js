@@ -398,6 +398,118 @@ export const WORKS = [
         caption: '原图 ｜ 外扩灰度遮罩分屏视图 — 直观呈现根部锁定与花头留白外扩原理'
       }
     ]
+  },
+
+  {
+    id: 'boat-voyage',
+    index: '06',
+    category: 'web3d',
+    categoryLabel: 'Web 3D 场景',
+    formatBadge: 'WEB 3D · WEBGPU · FLUID',
+    title: '小船航行',
+    subtitle: 'Little Tugboat Voyage — WebGPU Miniature Harbor Diorama',
+    year: '2026',
+    cover: './works/boat-voyage/cover.png',
+    summary:
+      '基于原生 WebGPU 与实时流体物理打造的微缩海湾物语，支持巨轮拖带靠泊、货筏拖运、浅海捕鱼与四时段光影切换。',
+    overview: [
+      '完全基于原生 WebGPU API 与自定义 WGSL 渲染 / 计算管线打造的玩具微缩感 3D 海湾世界：水体采用实时网格流体物理模拟、摆线风浪与 Voronoi 焦散纹理，并结合平面反射、移轴景深（Tilt-Shift DOF）与合成海浪汽笛音效，呈现出立体软陶般的清透海湾质感。',
+      '可自由驾驶橘色小拖轮巡航群岛，体验「巨轮拖带靠泊」「彩旗货筏拖运」「浅海珊瑚捕鱼」三项港湾委托；支持暖阳港湾、灯火微醺、薄暮探照与星夜灯塔四套天色氛围，以及微缩跟拍、群岛俯瞰、渔村集市三机位自由切换（需使用支持 WebGPU 的 Chrome / Edge 桌面浏览器体验）。'
+    ],
+    tags: ['WebGPU', 'WGSL', 'Fluid Simulation', 'Tilt-Shift DOF', 'Web Audio'],
+    specs: [
+      { label: '媒介形式', value: '原生 WebGPU 实时交互 3D 微缩海湾' },
+      { label: '核心技术', value: 'WebGPU · WGSL 流体物理计算 · 移轴景深 · Web Audio' },
+      { label: '港湾玩法', value: '巨轮靠泊 · 货筏拖运 · 珊瑚捕鱼 · 鸣笛交互' },
+      { label: '天色机位', value: '暖阳 / 微醺 / 薄暮 / 星夜 · 三机位 + 船顶探照灯' },
+      { label: '运行要求', value: '支持 WebGPU 的现代桌面浏览器（Chrome / Edge）' },
+      { label: '归档年份', value: '2026' }
+    ],
+    actions: [
+      {
+        label: '进入互动航行',
+        labelEn: 'INTERACTIVE',
+        href: './works/boat-voyage/index.html',
+        primary: true
+      }
+    ],
+    gallery: [
+      {
+        src: './works/boat-voyage/cover.png',
+        caption: '暖阳港湾 — 红色条纹灯塔、木质码头、浅海珊瑚礁与拖轮实时水波尾迹'
+      },
+      {
+        src: './works/boat-voyage/still-twilight.png',
+        caption: '灯火微醺 — 暮色海面高光与亮起的灯塔、木屋和浮标暖光'
+      },
+      {
+        src: './works/boat-voyage/still-night.png',
+        caption: '星夜灯塔 — 旋转探照光束掠过深蓝海湾与微缩渔村灯火'
+      },
+      {
+        src: './works/boat-voyage/still-harbor.png',
+        caption: '群岛俯瞰（纯净赏景）— 清透浅海焦散、游动鱼群与完整港湾布局'
+      }
+    ]
+  },
+
+  {
+    id: 'christmas-pixel-tavern',
+    index: '07',
+    category: 'web3d',
+    categoryLabel: 'Web 3D 场景',
+    formatBadge: 'WEB 3D · SPRITE STACK',
+    title: '圣诞像素酒馆',
+    subtitle: 'Winter Hearth Tavern — 160-Layer 3D Pixel-Stack Diorama',
+    year: '2026',
+    cover: './works/christmas-pixel-tavern/cover.png',
+    summary:
+      '由 160 层水平像素切片堆叠而成的 3D 圣诞奇幻酒馆，内含 52 位八向角色、地下机关酒窖、旋转圣诞树与五段爆炸拆解。',
+    overview: [
+      '采用经典精灵堆叠（Sprite Stacking）技法与 Three.js 打造的立体像素微缩酒馆：整栋建筑与家具全部绘制在 160 层 256 × 256 离屏像素切片中，以 NearestFilter 严格锁定锐利像素质感与 40 色圣诞暖调色盘，涵盖 B1 隐秘地下齿轮酒窖、1F 壁炉主厅、1.5F 悬空送酒环轨小火车、2F 台球与钢琴娱乐回廊及顶层星灯桁架。',
+      '内置 52 位造型与动作解耦的八向 45° 像素角色，随相机 360° 旋转自动切换朝向并精准遵循楼层深度遮挡；支持一键触发「3D 打印激光生长」「五段弹性爆炸拆解」「地板暗门机关」与「导演台 Z 轴 0–159 层实时剖切」等丰富的空间演出模式。'
+    ],
+    tags: ['Three.js', 'Sprite Stacking', 'Pixel Art 3D', '8-Dir Sprites', 'Diorama'],
+    specs: [
+      { label: '媒介形式', value: 'Three.js 3D 精灵堆叠交互微缩场景' },
+      { label: '切片结构', value: '160 层 256×256 水平像素切片（B1 / 1F / 1.5F / 2F / 屋顶）' },
+      { label: '角色生态', value: '52 位八向 45° 像素角色 · 9 套复用动作 · 精准遮挡' },
+      { label: '空间演出', value: '3D 打印生长 · 五段爆炸拆解 · 地下机关 · Z 轴实时剖切' },
+      { label: '归档年份', value: '2026' }
+    ],
+    actions: [
+      {
+        label: '进入互动场景',
+        labelEn: 'INTERACTIVE',
+        href: './works/christmas-pixel-tavern/index.html',
+        primary: true
+      },
+      {
+        label: '查看提示词工程套件',
+        labelEn: 'PROMPT SUITE',
+        href: 'https://github.com/flixwang01-prog/myWebsite/tree/main/works/christmas-pixel-tavern/docs/prompts',
+        primary: false,
+        external: true
+      }
+    ],
+    gallery: [
+      {
+        src: './works/christmas-pixel-tavern/cover.png',
+        caption: 'Winter Hearth 酒馆全景 — 中庭旋转圣诞树、暖火壁炉、二楼台球回廊与 52 位像素宾客'
+      },
+      {
+        src: './works/christmas-pixel-tavern/still-rotated.png',
+        caption: '旋转 90° 视角 — 乐队舞台、吧台细节与全员 45° 八向自动切面效果'
+      },
+      {
+        src: './works/christmas-pixel-tavern/still-exploded.png',
+        caption: '五段弹性爆炸拆解 — 同步展开屋顶星灯桁架、2F、1.5F 环轨、1F 大厅与 B1 地下酒窖'
+      },
+      {
+        src: './works/christmas-pixel-tavern/still-trapdoor.png',
+        caption: '地下暗门机关开启 — 掀开一楼地毯暗门窥见 B1 齿轮酒窖空间'
+      }
+    ]
   }
 
   /* ============================================================================

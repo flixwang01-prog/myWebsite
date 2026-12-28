@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Winter Hearth · 3D Pixel Tavern</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23151021'/%3E%3Cpolygon points='16,5 25,24 7,24' fill='%232e6e49'/%3E%3Ccircle cx='16' cy='7' r='2.8' fill='%23ffcf66'/%3E%3C/svg%3E"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #151021;
+      color: #f6e5cc;
+      font-family: "Inter", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+    #app {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 48%, #261838 0%, #151021 68%, #0e0a17 100%);
+    }
+    #app canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: grab;
+    }
+    #app canvas:active {
+      cursor: grabbing;
+    }
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+    #hud-root.hud-hidden .gallery-chrome,
+    #hud-root.hud-hidden .inspector-panel {
+      opacity: 0;
+      pointer-events: none !important;
+    }
+
+    /* ===== 收藏级极简角落暖铜控制钮（主画面底部零遮挡，释放 95%+ 艺术画幅！） ===== */
+    .gallery-title {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      pointer-events: auto;
+      transition: opacity 0.25s ease;
+    }
+    .gallery-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-home-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(34, 20, 38, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(212, 143, 82, 0.34);
+      color: rgba(246, 229, 204, 0.88);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      text-decoration: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      transition: all 0.15s ease;
+    }
+    .back-home-link:hover {
+      background: rgba(235, 179, 68, 0.18);
+      border-color: rgba(255, 207, 102, 0.65);
+      color: #fff6cc;
+    }
+    .gallery-title h1 {
+      font-family: Georgia, "Songti SC", "STSong", serif;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      color: rgba(242, 190, 114, 0.78);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    }
+    .gallery-title .sub {
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: rgba(199, 174, 158, 0.45);
+      margin-top: 4px;
+    }
+
+    .gallery-pill {
+      position: absolute;
+      right: 18px;
+      bottom: 16px;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(34, 20, 38, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(212, 143, 82, 0.28);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.25s ease;
+    }
+    .pill-btn {
+      background: transparent;
+      color: rgba(246, 229, 204, 0.80);
+      border: 1px solid transparent;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover {
+      background: rgba(235, 179, 68, 0.14);
+      color: #fff6cc;
+    }
+    .pill-btn.active {
+      background: rgba(219, 67, 67, 0.34);
+      border-color: rgba(255, 207, 102, 0.55);
+      color: #fff6cc;
+    }
+    .pill-btn.cyan-active {
+      background: rgba(91, 245, 230, 0.16);
+      border-color: rgba(91, 245, 230, 0.55);
+      color: #5bf5e6;
+    }
+    .pill-sep {
+      width: 1px;
+      height: 16px;
+      background: rgba(235, 179, 68, 0.22);
+      margin: 0 2px;
+    }
+
+    /* ===== 可选展开的高级导演与剖面抽屉（默认隐藏！） ===== */
+    .inspector-panel {
+      pointer-events: auto;
+      background: rgba(24, 16, 38, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(235, 179, 68, 0.32);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    #hud-root:not(.inspector-open) .inspector-panel {
+      opacity: 0;
+      pointer-events: none !important;
+      transform: translateX(14px);
+    }
+
+    .hud-telemetry {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      padding: 10px 14px;
+      min-width: 230px;
+      font-size: 11px;
+      line-height: 1.65;
+      font-family: "JetBrains Mono", Consolas, monospace;
+    }
+    .tele-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tele-label { color: rgba(201, 173, 155, 0.72); }
+    .tele-val { color: #fff6cc; font-weight: 600; }
+    .tele-val.cyan { color: #5bf5e6; }
+    .tele-val.gold { color: #ffcf66; }
+
+    .hud-drawer {
+      position: absolute;
+      right: 18px;
+      top: 140px;
+      width: 230px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .drawer-sec-title {
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: #ffcf66;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .slice-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    input[type="range"].h-slider {
+      flex: 1;
+      accent-color: #ffcf66;
+      cursor: pointer;
+    }
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .chip-grid.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .px-btn {
+      background: rgba(59, 30, 52, 0.65);
+      color: #f6e5cc;
+      border: 1px solid rgba(173, 102, 59, 0.45);
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 10px;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+    .px-btn:hover {
+      background: rgba(126, 69, 47, 0.7);
+      border-color: #ffcf66;
+      color: #fff6cc;
+    }
+    .px-btn.active {
+      background: rgba(158, 43, 61, 0.85);
+      border-color: #ffcf66;
+      color: #fff6cc;
+    }
+    .px-btn.cyan-active {
+      background: rgba(28, 77, 57, 0.85);
+      border-color: #5bf5e6;
+      color: #5bf5e6;
+    }
+
+    .hud-subtitle {
+      position: absolute;
+      left: 50%;
+      bottom: 72px;
+      transform: translateX(-50%);
+      padding: 8px 22px;
+      border-radius: 999px;
+      background: rgba(21, 16, 33, 0.88);
+      border: 1px solid rgba(255, 207, 102, 0.55);
+      color: #fff6cc;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .hud-subtitle.visible { opacity: 1; }
+
+    .debug-overlay-labels {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 15;
+    }
+    .float-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(21, 16, 33, 0.88);
+      border: 1px solid rgba(255, 207, 102, 0.65);
+      color: #fff6cc;
+      font-size: 10px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .float-tag.seg-tag {
+      border-color: rgba(91, 245, 230, 0.65);
+      color: #5bf5e6;
+      transform: translate(0, -50%);
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="debug-labels" class="debug-overlay-labels"></div>
+  <div id="hud-root"></div>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
