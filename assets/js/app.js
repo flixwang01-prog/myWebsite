@@ -118,6 +118,7 @@ function getVisibleWorks() {
 function shortRockerLabel(cat) {
   if (cat.id === 'all') return 'ALL';
   if (cat.id === 'web3d') return 'WEB 3D';
+  if (cat.id === 'shader') return 'SHADER';
   if (cat.id === 'solidworks') return 'CAD';
   if (cat.id === 'video') return 'VIDEO';
   if (cat.id === 'design') return 'DESIGN';
@@ -440,6 +441,8 @@ function renderChannels() {
         ? 'SOLIDWORKS · 3D · VIDEO'
         : work.category === 'design'
         ? work.formatBadge || 'BRAND · DESIGN'
+        : work.category === 'shader'
+        ? work.formatBadge || 'WEBGL 2D · SHADER'
         : work.category === 'video'
         ? 'MOTION · VIDEO'
         : work.video

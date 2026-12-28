@@ -20,6 +20,15 @@ export const CATEGORIES = [
     emptyNote: '即将收录更多可直接于浏览器内实时渲染与交互的网页三维场景。'
   },
   {
+    id: 'shader',
+    label: 'WebGL 着色器',
+    labelEn: 'SHADER',
+    description: '基于 WebGL / GLSL 的实时 2D 着色器实验与交互视觉场景',
+    emptyTitle: 'WebGL 着色器作品整理中',
+    emptySubtitle: 'CURATING WEBGL & GLSL SHADERS',
+    emptyNote: '用于收录基于 GLSL 片元着色器、像素风场与交互视觉的网页实时作品。'
+  },
+  {
     id: 'solidworks',
     label: 'SolidWorks 建模',
     labelEn: 'SOLIDWORKS CAD',
@@ -321,6 +330,72 @@ export const WORKS = [
       {
         src: './works/wujiaochang-logo/color-palette.png',
         caption: '标准色值规范表 — 三套方案完整 HEX / RGB / CMYK 色值对照'
+      }
+    ]
+  },
+
+  {
+    id: 'wind-flower-sea',
+    index: '05',
+    category: 'shader',
+    categoryLabel: 'WebGL 着色器',
+    formatBadge: 'WEBGL 2D · GLSL SHADER',
+    title: '风吹花海设计',
+    subtitle: 'Wind-Swept Flower Valley — Single-Image 2D GLSL Shader',
+    year: '2026',
+    cover: './works/wind-flower-sea/cover.png',
+    summary:
+      '仅凭 1 张单图与外扩灰度遮罩驱动 5,200+ 朵像素花海，融合斜向波峰高亮、四季彩林与风力交互行人。',
+    overview: [
+      '基于原生 WebGL 与自定义 GLSL 片元着色器构建的「宏大风谷」2D 交互像素场景：在 640 × 440 离屏画布中程序化烘焙 22 条超密彩色花垄（共 5,213 朵花）及严格像素对齐的双版本黑白灰度遮罩，以黑色（0.0）锁死花根、灰阶渐弯花茎、顺风侧外扩留白的白色（1.0）驱动花头摆动，并叠加分块随机相位、斜向行波延迟与波峰暖金阳光高亮。',
+      '统一全局风场同步驱动雪峰风车、五树种四季彩林（苍松/红枫/樱花/银杏/苹果树）、漫天落叶花瓣、半透明气流风痕及 5 位物理反应行人（强风吹飞草帽、吹翻红阳伞、披风猎猎与农妇蹲身避风）。支持 5 步原理教学拆解、4 种时空氛围（晴日/日落/萤火夜/暴雨）、遮罩与热力图调试视图，还可直接在花海上滑动鼠标“手绘一阵风”或上传自定义花海图。'
+    ],
+    tags: ['WebGL', 'GLSL Shader', 'Pixel Art', 'Wind Field', 'Interactive'],
+    specs: [
+      { label: '媒介形式', value: '实时交互 WebGL 2D 着色器场景' },
+      { label: '画布规模', value: '640 × 440 像素画 · 单图烘焙 5,213 朵花 / 22 条花垄' },
+      { label: '核心技术', value: 'GLSL 外扩灰度遮罩 · 斜向波峰高亮 · 统一风场物理' },
+      { label: '交互玩法', value: '5 步原理切换 · 4 种时空氛围 · 鼠标手绘风场 · 自定义传图' },
+      { label: '归档年份', value: '2026' }
+    ],
+    actions: [
+      {
+        label: '进入互动场景',
+        labelEn: 'INTERACTIVE',
+        href: './works/wind-flower-sea/index.html',
+        primary: true
+      },
+      {
+        label: '查看方法拆解文档',
+        labelEn: 'METHOD DOC',
+        href: 'https://github.com/flixwang01-prog/myWebsite/blob/main/works/wind-flower-sea/docs/method-breakdown.md',
+        primary: false,
+        external: true
+      },
+      {
+        label: '查看 AI 编程提示词',
+        labelEn: 'AI PROMPT',
+        href: 'https://github.com/flixwang01-prog/myWebsite/blob/main/works/wind-flower-sea/docs/ai-prompt.md',
+        primary: false,
+        external: true
+      }
+    ],
+    gallery: [
+      {
+        src: './works/wind-flower-sea/cover.png',
+        caption: '晴日宏大风谷 — 22 条超密花垄、五树种彩林、风浪波峰高亮与风力交互行人'
+      },
+      {
+        src: './works/wind-flower-sea/still-sunset.png',
+        caption: '日落暮光氛围 — 斜照暖金光束掠过花海、磨坊木屋与远山风车'
+      },
+      {
+        src: './works/wind-flower-sea/still-night.png',
+        caption: '星月萤火之夜 — 夜幕冷色花浪、木桥灯火与随风飘散的流萤'
+      },
+      {
+        src: './works/wind-flower-sea/still-mask-split.png',
+        caption: '原图 ｜ 外扩灰度遮罩分屏视图 — 直观呈现根部锁定与花头留白外扩原理'
       }
     ]
   }

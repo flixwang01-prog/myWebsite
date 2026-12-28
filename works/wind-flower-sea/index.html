@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>风吹花海设计 · 宏大风谷 2D 着色器交互场景</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111c28'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ffd859'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23ff8038'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="top-header">
+      <div class="brand">
+        <h1>
+          <a class="back-home-link" id="gallery-back-nav" href="../../index.html" aria-label="返回作品集首页">← 作品集</a>
+          风吹花海设计 · 宏大风谷版
+          <span class="pill">WebGL 2D 着色器</span>
+          <span id="flowerStatsBadge" class="pill pill-gold">单图超密花海 · 5 树种彩林 · 5 位互动行人</span>
+        </h1>
+        <p>雪峰风谷 · 22 条超密彩色花垄（1 张单图）· 风浪波峰阳光高亮 · 苍松/红枫/樱花/银杏彩林 · 举步维艰的行人物理反应</p>
+      </div>
+      <div class="header-actions">
+        <div class="atmo-group" role="group" aria-label="时空氛围切换">
+          <button type="button" class="atmo-btn is-active" data-atmo="0">☀️ 晴日</button>
+          <button type="button" class="atmo-btn" data-atmo="1">🌅 日落</button>
+          <button type="button" class="atmo-btn" data-atmo="2">🌙 萤火夜</button>
+          <button type="button" class="atmo-btn" data-atmo="3">⛈️ 暴雨</button>
+        </div>
+        <button id="btnGustPulse" type="button" class="btn-gust">🌪 狂风骤起</button>
+        <button id="btnPause" type="button" class="btn-secondary">⏸ 暂停</button>
+      </div>
+    </header>
+
+    <!-- 5 步教学演示快捷切换 -->
+    <nav class="stage-tabs" aria-label="教学步骤切换">
+      <button type="button" class="stage-btn" data-stage="rigid">① 整图平移穿帮<br /><small>连根都在跑</small></button>
+      <button type="button" class="stage-btn" data-stage="mask">② 灰度遮罩弯曲<br /><small>黑固定 / 白摆动</small></button>
+      <button type="button" class="stage-btn" data-stage="padding">③ 贴边 vs 留白<br /><small>单朵郁金香对比</small></button>
+      <button type="button" class="stage-btn" data-stage="wave">④ 错开高亮花浪<br /><small>分块 + 行波高亮</small></button>
+      <button type="button" class="stage-btn is-active" data-stage="full">⑤ 宏大风谷全联动<br /><small>彩林/行人/风痕/花浪</small></button>
+    </nav>
+
+    <!-- 主像素画布舞台 -->
+    <section class="stage-card">
+      <div class="stage-caption">
+        <div class="stage-caption-left">
+          <span id="stageBadge" class="stage-badge">步骤 ⑤ · 宏大风谷全联动</span>
+          <span id="stageTitle" class="stage-title">超密彩色花海 + 五树种彩林 + 波峰高亮风浪 + 气流风痕 + 5 位风力交互行人</span>
+        </div>
+        <span id="windStatusPill" class="wind-status-pill" data-level="gale">劲风呼啸 · 草帽吹飞 / 阳伞翻面！</span>
+      </div>
+      <div class="stage-viewport">
+        <canvas id="glCanvas" width="640" height="440"></canvas>
+        <canvas id="fxCanvas" width="640" height="440"></canvas>
+        <canvas id="hudCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- 风力滑块、高光强度与调试面板 -->
+    <section class="control-panel">
+      <div class="wind-bar-row">
+        <div class="wind-meter">
+          <span class="wind-label">风力</span>
+          <div id="windSegments" class="wind-segments" aria-label="12段风力条"></div>
+          <span id="windValueLabel" class="wind-value">0.76</span>
+        </div>
+        <div class="slider-box">
+          <span>风力微调</span>
+          <input id="windSlider" type="range" min="0" max="1" step="0.01" value="0.76" aria-label="全局风力滑块" />
+        </div>
+        <div class="slider-box">
+          <span>波峰高亮</span>
+          <input id="highlightSlider" type="range" min="0" max="1.8" step="0.05" value="1.20" aria-label="风浪波峰高亮强度" />
+          <strong id="highlightValueLabel">120%</strong>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="view-group">
+          <span class="group-label">调试视图：</span>
+          <button type="button" class="view-btn is-active" data-view="0">完整场景</button>
+          <button type="button" class="view-btn" data-view="1">黑白遮罩</button>
+          <button type="button" class="view-btn" data-view="2">原图 | 遮罩分屏</button>
+          <button type="button" class="view-btn" data-view="3">风浪高亮热力图</button>
+        </div>
+
+        <div class="toggles-row">
+          <label><input id="chkPaddedMask" type="checkbox" checked /> 多留空间外扩遮罩</label>
+          <label><input id="chkBlockJitter" type="checkbox" checked /> 分块错开相位</label>
+          <label><input id="chkWave" type="checkbox" checked /> 斜向花浪与波峰高亮</label>
+          <label><input id="chkRibbons" type="checkbox" checked /> 气流风痕</label>
+          <label><input id="chkPedestrians" type="checkbox" checked /> 交互行人</label>
+          <label><input id="chkPixelSnap" type="checkbox" checked /> 像素吸附</label>
+          <label><input id="chkAnnotations" type="checkbox" checked /> 教学标注</label>
+        </div>
+      </div>
+
+      <div class="upload-row">
+        <span>✨ 隐藏玩法：直接把鼠标在花海上滑过或拖动，可实时“手绘一阵风”荡开高亮花浪并吹飞旅人草帽！切换右上角体验日落、星月萤火与暴雨闪电。</span>
+        <div class="upload-actions">
+          <label class="upload-label">
+            📂 上传自定义花海图
+            <input id="customImageInput" type="file" accept="image/*" />
+          </label>
+          <button id="btnResetImage" type="button" class="btn-secondary" hidden>恢复宏大风谷</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./js/scene-generator.js"></script>
+  <script src="./js/shaders.js"></script>
+  <script src="./js/wind-system.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
