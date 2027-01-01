@@ -22,8 +22,8 @@ export const SITE_CONFIG = {
   links: [
     {
       label: 'GitHub',
-      handle: '@flixwang01-prog',
-      href: 'https://github.com/flixwang01-prog',
+      handle: '@Panghuzi01',
+      href: 'https://github.com/Panghuzi01',
       external: true
     }
     // 后续可按需取消注释并填写你自己的邮箱或主页链接：

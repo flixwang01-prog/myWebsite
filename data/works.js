@@ -204,7 +204,7 @@ export const WORKS = [
       {
         label: '查看 SolidWorks 源文件',
         labelEn: 'CAD SOURCE',
-        href: 'https://github.com/flixwang01-prog/myWebsite/tree/main/works/auto-juice-station/cad',
+        href: 'https://github.com/Panghuzi01/myWebsite/tree/main/works/auto-juice-station/cad',
         primary: false,
         external: true
       }
@@ -309,7 +309,7 @@ export const WORKS = [
       {
         label: '查看 SVG 矢量源文件',
         labelEn: 'SVG SOURCE',
-        href: 'https://github.com/flixwang01-prog/myWebsite/tree/main/works/wujiaochang-logo/svg',
+        href: 'https://github.com/Panghuzi01/myWebsite/tree/main/works/wujiaochang-logo/svg',
         primary: false,
         external: true
       }
@@ -368,14 +368,14 @@ export const WORKS = [
       {
         label: '查看方法拆解文档',
         labelEn: 'METHOD DOC',
-        href: 'https://github.com/flixwang01-prog/myWebsite/blob/main/works/wind-flower-sea/docs/method-breakdown.md',
+        href: 'https://github.com/Panghuzi01/myWebsite/blob/main/works/wind-flower-sea/docs/method-breakdown.md',
         primary: false,
         external: true
       },
       {
         label: '查看 AI 编程提示词',
         labelEn: 'AI PROMPT',
-        href: 'https://github.com/flixwang01-prog/myWebsite/blob/main/works/wind-flower-sea/docs/ai-prompt.md',
+        href: 'https://github.com/Panghuzi01/myWebsite/blob/main/works/wind-flower-sea/docs/ai-prompt.md',
         primary: false,
         external: true
       }
@@ -487,7 +487,7 @@ export const WORKS = [
       {
         label: '查看提示词工程套件',
         labelEn: 'PROMPT SUITE',
-        href: 'https://github.com/flixwang01-prog/myWebsite/tree/main/works/christmas-pixel-tavern/docs/prompts',
+        href: 'https://github.com/Panghuzi01/myWebsite/tree/main/works/christmas-pixel-tavern/docs/prompts',
         primary: false,
         external: true
       }
